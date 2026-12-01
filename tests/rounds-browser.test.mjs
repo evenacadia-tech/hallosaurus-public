@@ -5,16 +5,16 @@ import { createServer } from 'vite'
 import { launchBrowser } from './support/browser.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const first = 'Wir rufen morgen an.', objection = 'Ich kann keinen Termin buchen.', final = 'Welche Nummer darf ich weitergeben?'
+const first = 'Der Export enthält alle Anhänge.', objection = 'Anhänge über 5 MB fehlen noch.', final = 'Dateien über 5 MB folgen mit Version 2.4.'
 const completed = {
-  id: 42, kanal: 'projekt-a', aufgabe: 'Kann mich morgen jemand zurückrufen?', modus: 'erst_allein',
+  id: 42, kanal: 'projekt-a', aufgabe: 'Was steht in den Versionshinweisen?', modus: 'erst_allein',
   status: 'beendet', gestellt_von: 'Anna', runden: 1, min_runden: 1, max_runden: 1, ergebnis_id: 9,
   created_at: '2026-11-24T13:00:00Z', beendet_am: '2026-11-24T13:02:00Z', bis: null,
 }
 const brief = {
-  ziel: 'loesung', skill: 'hallosaurus-loesung', kriterien: 'Keine Terminzusage.', anweisung: 'Eine Empfehlung formulieren.',
-  quellen: [{ empfaenger: 'Claude (Anna)', text: 'Nummer unterdrückt.' }, { empfaenger: 'Claude (Ben)', text: 'Kein Zugriff auf Termine.' }],
-  ergebnis: { empfehlung: final, abwaegung: 'Ein Termin lässt sich nicht bestätigen.',
+  ziel: 'loesung', skill: 'hallosaurus-loesung', kriterien: 'Nichts zusagen, was noch fehlt.', anweisung: 'Eine Empfehlung formulieren.',
+  quellen: [{ empfaenger: 'Claude (Anna)', text: 'Export mit Anhängen.' }, { empfaenger: 'Claude (Ben)', text: 'Über 5 MB fehlt noch.' }],
+  ergebnis: { empfehlung: final, abwaegung: 'Große Anhänge fehlen noch.',
     aenderung: { art: 'geaendert', erstbeitrag: 100, erstfassung: first, beleg: 101, einwand: objection, endfassung: final } },
 }
 const posts = [first, objection, final].map((message, i) => ({
@@ -49,8 +49,8 @@ async function mockServer(context, requests) {
         start: new Date().toISOString(), ende: new Date(Date.now() + 120000).toISOString() }
       data = trial
     }
-    if (name === 'hallo_blindprobe_werten') { judged = true; data = { ...trial, a: final, b: 'Ich brauche Ihre Nummer.', bewertet: true } }
-    if (name === 'hallo_blindprobe_lesen') data = { ...trial, a: final, b: 'Ich brauche Ihre Nummer.', bewertet: judged,
+    if (name === 'hallo_blindprobe_werten') { judged = true; data = { ...trial, a: final, b: 'Der Export nimmt Anhänge mit.', bewertet: true } }
+    if (name === 'hallo_blindprobe_lesen') data = { ...trial, a: final, b: 'Der Export nimmt Anhänge mit.', bewertet: judged,
       ...(judged ? { solo_ist: 'B', solo_sek: 1, duo_sek: 120, urteile: [
         { mensch: 'Anna', wahl: 'Gleichstand', solo_fakten: true, duo_fakten: true, solo_sprechbar: true, duo_sprechbar: true },
         { mensch: 'Ben', wahl: 'Duo', solo_fakten: true, duo_fakten: true, solo_sprechbar: false, duo_sprechbar: true },
@@ -89,15 +89,15 @@ test('rehearse locally, open real evidence and start an independent round in the
   assert.equal(await page.locator('#round-list').innerText(), 'Noch keine Denkrunden in diesem Kanal.')
   assert.equal(await page.locator('#round-new').isDisabled(), true)
   await page.locator('#round-rehearse').click()
-  assert.match(await page.locator('#round-stage-meta').innerText(), /Erfundener Rückruffall/)
+  assert.match(await page.locator('#round-stage-meta').innerText(), /Erfundenes Beispiel/)
   await page.locator('#stage-next').click()
-  assert.match(await page.locator('#round-stage-content').innerText(), /unterdrückt/)
+  assert.match(await page.locator('#round-stage-content').innerText(), /Version 2.3/)
   await page.locator('#stage-font').focus()
   await page.keyboard.press('End')
   assert.equal(await page.locator('#round-stage-content p').first().evaluate(el => getComputedStyle(el).fontSize), '48px')
   assert.equal(await page.locator('#round-stage').evaluate(el => el.scrollWidth <= el.clientWidth), true)
   for (let i = 0; i < 3; i++) await page.locator('#stage-next').click()
-  assert.match(await page.locator('#round-stage-content').innerText(), /Verspricht der Satz einen Termin\? Bekommt das Team eine Nummer/)
+  assert.match(await page.locator('#round-stage-content').innerText(), /Verspricht der Satz mehr, als die Notizen decken\? Nennt er die Einschränkung/)
   await page.keyboard.press('Escape')
   assert.equal(await page.locator('#round-stage').isVisible(), false)
   assert.equal(await page.locator('#round-rehearse').evaluate(el => el === document.activeElement), true)
@@ -105,13 +105,13 @@ test('rehearse locally, open real evidence and start an independent round in the
 
   await page.setViewportSize({ width: 1000, height: 760 })
   await signIn(page, entry, 'invented-human-test-key')
-  const completedCard = page.getByRole('button', { name: /#42.*Kann mich morgen jemand/ })
+  const completedCard = page.getByRole('button', { name: /#42.*Was steht in den Versionshinweisen/ })
   assert.match(await completedCard.innerText(), /1 von höchstens 1 Runde\b/)
   await completedCard.click()
   assert.match(await page.locator('#round-summary').innerText(), /1 vollständige Runde ·/)
   await page.getByRole('button', { name: 'Zum Fadenbeitrag #101' }).click()
   assert.equal(await page.evaluate(() => document.activeElement.id), 'round-message-101')
-  assert.match(await page.locator('#round-briefing').innerText(), /Welche Nummer darf ich weitergeben/)
+  assert.match(await page.locator('#round-briefing').innerText(), /Dateien über 5 MB folgen/)
   await page.getByRole('button', { name: 'Vortragsansicht' }).click()
   await page.locator('#stage-next').click()
   await page.locator('#stage-next').click()
@@ -157,7 +157,7 @@ test('rehearse locally, open real evidence and start an independent round in the
   for (const letter of ['A', 'B']) {
     const answer = blind.getByRole('group', { name: 'Antwort ' + letter })
     await answer.getByLabel('Trifft sie die Fakten?').selectOption('ja')
-    await answer.getByLabel('Eignet sie sich fürs Telefon?').selectOption('ja')
+    await answer.getByLabel('Ist sie kurz und verständlich?').selectOption('ja')
   }
   await blind.getByLabel('Welche Antwort würdest du verwenden?').selectOption('Gleichstand')
   await blind.getByRole('button', { name: 'Urteil abgeben' }).click()
@@ -194,11 +194,11 @@ test('rehearse locally, open real evidence and start an independent round in the
   })
   const starts = requests.filter(r => r.name === 'hallo_denkrunde_vorbereiten')
   assert.equal(starts.length, 1)
-  assert.match(starts[0].args.p_quelle_a, /unterdrückt/)
-  assert.match(starts[0].args.p_quelle_b, /buchen/)
+  assert.match(starts[0].args.p_quelle_a, /Version 2.3/)
+  assert.match(starts[0].args.p_quelle_b, /über 5 MB/)
   assert.equal(starts[0].args.p_nachweis, true)
-  assert.doesNotMatch(starts[0].args.p_aufgabe, /unterdrückt/)
-  assert.doesNotMatch(starts[0].args.p_kriterien, /Nummer|Termin|buchen|unterdrückt/i)
+  assert.doesNotMatch(starts[0].args.p_aufgabe, /Version 2.3/)
+  assert.doesNotMatch(starts[0].args.p_kriterien, /2.3|5 MB/)
   await page.locator('.kanal[data-kanal="projekt-b"]').click()
   await page.getByText('Noch keine Denkrunden in diesem Kanal.').waitFor()
   assert.equal(await page.locator('#round-briefing').textContent(), '')

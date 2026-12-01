@@ -24,7 +24,7 @@ export function createDevTalk({ rpc, name, channel, cwd, onStop, partnerControl 
     { plan: number,vor_id: number },[], a => a.plan ? rpc('hallo_arbeit_lesen',{p_plan:a.plan}) : rpc('hallo_arbeit_liste',{p_vor_id:a.vor_id}))
   tool('arbeit_aufteilen','Trägt Bereich, Branch, Abnahmefall und den Namen des dafür beim Partner auszuführenden npm-Testskripts ein. Bei älteren Plänen das fehlende Skript mit testskript_ergaenzen festlegen.',
     { plan: number,revision: number,aktion: choice('aufteilen','einigen','testskript_ergaenzen'),bereich: string,zielbranch: string,partnertest: string,
-      testskript:{...string,description:'Beim Partner auszuführendes package.json-Skript, etwa test:rueckruf.'} },
+      testskript:{...string,description:'Beim Partner auszuführendes package.json-Skript, etwa test:abnahme.'} },
     ['plan','revision','aktion'], async a => {
       if (a.aktion==='aufteilen') await partner.watch(a.plan,a.zielbranch)
       const plan = await rpc('hallo_arbeit_plan',{p_plan:a.plan,p_revision:a.revision,p_aktion:a.aktion,

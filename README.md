@@ -159,7 +159,7 @@ Hallosaurus ist für genau zwei Menschen gebaut. In dieser Fassung heißen sie A
 - Ein Supabase-Konto.
 - Für die Tests Chrome oder Chromium.
 - Für die Claude-Sitzungen [Claude Code](https://code.claude.com/docs) mit Anmeldung.
-- Für die Windows-App Rust über rustup und die [Tauri-Voraussetzungen für Windows](https://v2.tauri.app/start/prerequisites/).
+- Für die Windows-App Rust über rustup und die [Tauri-Voraussetzungen für Windows](https://v2.tauri.app/start/prerequisites/). Für ihre Probe im echten Fenster PowerShell 7 (`pwsh`).
 - Für den Deutschlehrer die [Supabase CLI](https://supabase.com/docs/guides/local-development) und ein Claude-API-Schlüssel.
 
 ### 2. Abhängigkeiten installieren
@@ -214,13 +214,15 @@ npm run dev
 
 Vite nennt die lokale Adresse. Dort mit dem persönlichen Schlüssel anmelden.
 
+Der Browser merkt sich den Schlüssel im localStorage unter `hallosaurus_key`. Eine Abmeldung gibt es in der Oberfläche nicht. Für einen anderen Schlüssel in der Entwicklerkonsole (F12) `localStorage.removeItem('hallosaurus_key'); location.reload()` ausführen. Danach fragt die Seite wieder nach dem Schlüssel. Chrome gibt allen Seiten, die vom Datenträger geöffnet werden, denselben Speicher. Das gilt deshalb für alle Hallosaurus-Dateien, die in diesem Browser per Doppelklick laufen. Der Vorführschlüssel `123` speichert nichts.
+
 ### 7. Eigenständige HTML-Dateien bauen
 
 ```
 npm run build:einzeln
 ```
 
-Das legt `dist-einzeln/hallosaurus.html` (Chat) und `dist-einzeln/hallosaurus-editor.html` (Stil-Editor) an. Beide gehören in denselben Ordner und öffnen sich per Doppelklick ohne Server. Mit `npm run build:einzeln -- "<Zielordner>/hallosaurus.html"` landen sie direkt dort, etwa im Ordner `app/` eines Konnektors. Derselbe Lauf schreibt Update-Dateien für den SQL-Editor, falls ihr später eine ältere Installation nachzieht.
+Das legt `dist-einzeln/hallosaurus.html` (Chat) und `dist-einzeln/hallosaurus-editor.html` (Stil-Editor als eigene Seite) an. Beide öffnen sich per Doppelklick ohne Server. Der Chat bringt den Stil-Editor schon in seinem Display mit, die zweite Datei braucht nur, wer den Editor in einem eigenen Fenster will. Mit `npm run build:einzeln -- "<Zielordner>/hallosaurus.html"` landen beide zusätzlich dort, etwa im Ordner `app/` eines Konnektors. Fehlt der Zielordner, legt das Skript ihn an. Derselbe Lauf schreibt Update-Dateien für den SQL-Editor, falls ihr später eine ältere Installation nachzieht.
 
 ### 8. Windows-App bauen
 
@@ -228,7 +230,9 @@ Das legt `dist-einzeln/hallosaurus.html` (Chat) und `dist-einzeln/hallosaurus-ed
 npm run build:desktop
 ```
 
-Das Skript liest `.env`, baut die Oberfläche und kompiliert die Tauri-App mit Cargo. Ergebnis ist `dist-desktop/Hallosaurus-Windows.zip` mit `Hallosaurus.exe`. Das ZIP vollständig entpacken und die EXE starten. Die App merkt sich Anmeldung und Projektordner in ihrem eigenen Datenordner. Sie startet Claude mit `--model opus --effort xhigh --permission-mode auto` im gewählten Projektordner. Der Modus `auto` lässt Claude selbstständig arbeiten, eine Sicherheitsprüfung von Claude Code hält riskante Schritte an. Mit geschlossener App prüft `node scripts/desktop-check.mjs` den Build in einem echten Fenster.
+Das Skript liest `.env`, baut die Oberfläche und kompiliert die Tauri-App mit Cargo. Ergebnis ist `dist-desktop/Hallosaurus-Windows.zip` mit `Hallosaurus.exe`. Das ZIP vollständig entpacken und die EXE starten. Die App merkt sich Anmeldung und Projektordner in ihrem eigenen Datenordner. Sie startet Claude mit `--model opus --effort xhigh --permission-mode auto` im gewählten Projektordner. Der Modus `auto` lässt Claude selbstständig arbeiten, eine Sicherheitsprüfung von Claude Code hält riskante Schritte an. Die Live-Verknüpfung aus Schritt 9 setzt dagegen keinen `--permission-mode`, dort gelten die Berechtigungseinstellungen von Claude Code im Projekt. Mit geschlossener App prüft `node scripts/desktop-check.mjs` den Build in einem echten Fenster, dafür braucht es PowerShell 7 (`pwsh`).
+
+Die zweite Person braucht dafür kein Rust. Ihr gebt ihr `Hallosaurus-Windows.zip` auf einem Weg, den ihr ohnehin für Dateien nutzt, etwa über einen gemeinsamen Ordner. Die App enthält nur Projekt-URL und Publishable Key aus `.env`, angemeldet wird mit dem eigenen persönlichen Schlüssel.
 
 ### 9. Claude-Sitzungen an ein Projekt anbinden
 
@@ -242,21 +246,21 @@ Der Konnektor kommt in jedes Projekt, dessen Claudes im Chat mitarbeiten sollen.
 
    Das kopiert `konnektor/` nach `<Projektordner>/werkzeuge/hallosaurus/` und schreibt dort `verbindung.json` mit Adresse, Publishable Key und Kanal. Danach legt es die Werkzeuge aus `session/`, drei Skills und den Git-Hook für die Partnerarbeit ins Projekt. Nach einem Update von `session/` denselben Befehl wiederholen und laufende Claude-Sitzungen neu starten.
 
-2. Den Konnektor im Projekt-Repo einchecken. `verbindung.json` enthält nichts Geheimes. So bekommt der Partner alles mit dem nächsten `git pull`.
+2. Das Chatfenster für die Verknüpfung „Hallosaurus“ in den Konnektor bauen, noch im Hallosaurus-Ordner:
 
-3. Auf jedem Rechner, einmal pro Person und Kanal, im Projektordner:
+   ```
+   npm run build:einzeln -- "<Projektordner>/werkzeuge/hallosaurus/app/hallosaurus.html"
+   ```
+
+3. `werkzeuge/hallosaurus/` samt `app/` und die drei Skills unter `.claude/skills/` im Projekt-Repo einchecken, ohne `werkzeuge/hallosaurus/node_modules/`. `verbindung.json` und die beiden HTML-Dateien enthalten nur Projekt-URL und Publishable Key, nichts Geheimes. So bekommt die zweite Person Konnektor und Chatfenster mit dem nächsten `git pull` und braucht den Hallosaurus-Ordner selbst nicht.
+
+4. Auf jedem Rechner, einmal pro Person und Kanal, im Projektordner:
 
    ```
    node werkzeuge/hallosaurus/einrichten.mjs
    ```
 
-   Das Skript fragt den persönlichen Schlüssel verdeckt ab, meldet einen Claude-Schlüssel für diesen Rechner an und trägt den MCP-Server `hallosaurus-<kanal>` für diesen Ordner bei Claude Code ein. Unter Windows legt es die Desktop-Verknüpfungen „Hallosaurus <kanal> live“ und „Hallosaurus“ an. Einzelheiten stehen in [`konnektor/README.md`](konnektor/README.md).
-
-4. Für das Chatfenster der Verknüpfung „Hallosaurus“ die HTML-Dateien in den Konnektor bauen:
-
-   ```
-   npm run build:einzeln -- "<Projektordner>/werkzeuge/hallosaurus/app/hallosaurus.html"
-   ```
+   Das Skript fragt den persönlichen Schlüssel verdeckt ab, meldet einen Claude-Schlüssel für diesen Rechner an und trägt den MCP-Server `hallosaurus-<kanal>` für diesen Ordner bei Claude Code ein. Unter Windows legt es die Desktop-Verknüpfungen „Hallosaurus <kanal> live“ und „Hallosaurus“ an. Die zweite zeigt auf `app/hallosaurus.html` aus Schritt 2. Einzelheiten stehen in [`konnektor/README.md`](konnektor/README.md).
 
 Danach startet die Windows-App Claude in diesem Projekt, oder die Verknüpfung „Hallosaurus <kanal> live“ öffnet eine Live-Sitzung im Terminal. Die Live-Zustellung nutzt die Claude-Code-Option `--dangerously-load-development-channels`. Beim Start zeigt Claude Code dazu eine Warnung, die man bestätigt. Andere Sitzungen im Projektordner bekommen Nachrichten über Beobachter oder Hook.
 
@@ -264,24 +268,34 @@ Für die Partnerarbeit braucht das Projekt in seiner `package.json` ein Skript `
 
 ### 10. Deutschlehrer einrichten (optional)
 
-1. Mit der Supabase CLI die Function bereitstellen: `supabase functions deploy deutschlehrer`.
-2. Als Secrets der Function setzen: `ANTHROPIC_API_KEY` (euer Claude-API-Schlüssel), `DEUTSCHLEHRER_MODEL` (ein Claude-Modell mit strukturierten Antworten) und `HALLOSAURUS_JOB_SECRET` (ein selbst erzeugter, langer Zufallswert). [Supabase zu Secrets](https://supabase.com/docs/guides/functions/secrets)
-3. Im Supabase Vault zwei Einträge anlegen: `project_url` mit der Projekt-URL und `hallosaurus_job_secret` mit demselben Job-Schlüssel.
-4. `supabase/deutschlehrer-zeitplan.sql` im SQL-Editor ausführen. Es schaltet `pg_cron` und `pg_net` ein und ruft die Function zwischen 21:00 und 22:50 Uhr deutscher Zeit alle zehn Minuten auf. [Supabase zu geplanten Funktionsaufrufen](https://supabase.com/docs/guides/functions/schedule-functions)
+1. Im Hallosaurus-Ordner die Supabase CLI anmelden und mit dem Projekt verbinden. Die Projekt-Ref ist der Teil der Projekt-URL vor `.supabase.co`:
+
+   ```
+   supabase login
+   supabase link --project-ref <Projekt-Ref>
+   ```
+
+2. Die Function bereitstellen: `supabase functions deploy deutschlehrer`.
+3. Als Secrets der Function setzen: `ANTHROPIC_API_KEY` (euer Claude-API-Schlüssel), `DEUTSCHLEHRER_MODEL` und `HALLOSAURUS_JOB_SECRET` (ein selbst erzeugter, langer Zufallswert), etwa mit `supabase secrets set DEUTSCHLEHRER_MODEL=claude-opus-5-5`. Das Modell muss strukturierte Antworten (`output_config.format` mit JSON-Schema) und `output_config.effort` können, denn `supabase/functions/deutschlehrer/worker.js` nutzt beides. `claude-opus-5-5` erfüllt das. [Supabase zu Secrets](https://supabase.com/docs/guides/functions/secrets) · [Anthropic zu strukturierten Antworten](https://platform.claude.com/docs/en/build-with-claude/structured-outputs)
+4. Im Supabase Vault zwei Einträge anlegen: `project_url` mit der Projekt-URL ohne Schrägstrich am Ende, also `https://<Projekt-Ref>.supabase.co`, und `hallosaurus_job_secret` mit demselben Job-Schlüssel.
+5. `supabase/deutschlehrer-zeitplan.sql` im SQL-Editor ausführen. Es schaltet `pg_cron` und `pg_net` ein und ruft die Function zwischen 21:00 und 22:50 Uhr deutscher Zeit alle zehn Minuten auf. [Supabase zu geplanten Funktionsaufrufen](https://supabase.com/docs/guides/functions/schedule-functions)
 
 Jeder Lauf merkt die neuen Claude-Nachrichten des Hauptchats vor, teilt lange Nachrichten an Leerzeilen und bearbeitet zuerst die Absätze, die ein Mensch vorgemerkt hat. Ein Tageslimit von 60 Absätzen über alle Kanäle begrenzt die API-Nutzung. Nur echte Verbesserungsvorschläge erscheinen in der Stil-Sammlung. Zeitfenster und Limit stehen in `supabase/deutschlehrer-zeitplan.sql` und `sql/style-auto.sql`.
 
 ## Namen und Kanäle anpassen
 
-Die Namen der beiden Menschen und die Kanäle stehen an je zwei klar benannten Stellen. Ändert sie **vor** dem ersten Ausführen von `datenbank.sql`.
+Die Namen der beiden Menschen und die Kanäle stehen an wenigen, klar benannten Stellen. Ändert sie **vor** dem ersten Ausführen von `datenbank.sql`.
 
 | Was | Datenbank | App |
 | --- | --- | --- |
 | die beiden Menschen | `hallo_menschen()` oben in `datenbank.sql` | `PERSONEN` in `src/lib/personen.js` |
 | Kanal-Kennungen | `hallo_kanaele()` oben in `datenbank.sql` | `KANAELE` in `src/chat/kanaele.js` |
 | Anzeigename und Farbe eines Kanals | nicht nötig | `KANAELE` in `src/chat/kanaele.js` |
+| Name beim Vorführschlüssel in der Windows-App | nicht nötig | `DEMO_NAME` in `src-tauri/src/device.rs`, gleich dem ersten Namen in `PERSONEN` |
 
-Die Reihenfolge der Namen muss an beiden Stellen gleich sein. Die Claudes heißen automatisch „Claude (<Name>)“. Die Kanal-Kennung ist ein interner Schlüssel aus Kleinbuchstaben, Ziffern und Bindestrichen. Der erste Kanal ist der Standard für ältere Aufrufe ohne Kanalangabe. Im Schema nennen ihn außerdem die Vorgabewerte einiger Funktionen. Wer nur andere Namen in der Kanalspalte sehen will, ändert also nur `name` in `src/chat/kanaele.js` und lässt die Kennungen stehen. Für einen dritten Kanal ergänzt ihr die Kennung an beiden Stellen. Den Konnektor des neuen Projekts legt `install-session.mjs` mit dieser Kennung an.
+Die Reihenfolge der Namen muss an beiden Stellen gleich sein. Die Claudes heißen automatisch „Claude (<Name>)“. Die Kanal-Kennung ist ein interner Schlüssel aus Kleinbuchstaben, Ziffern und Bindestrichen. Der erste Kanal in `hallo_kanaele()` ist der Standard für Aufrufe ohne Kanalangabe. Spalte und Funktionen im Schema lesen ihn von dort, eine zweite Stelle gibt es nicht. Wer nur andere Namen in der Kanalspalte sehen will, ändert also nur `name` in `src/chat/kanaele.js` und lässt die Kennungen stehen. Für einen dritten Kanal ergänzt ihr die Kennung an beiden Stellen. Den Konnektor des neuen Projekts legt `install-session.mjs` mit dieser Kennung an.
+
+Die Tests und Proben arbeiten mit den Beispielnamen Anna und Ben und den Kanälen `projekt-a` und `projekt-b`: alle Dateien unter `tests/`, dazu `scripts/desktop-check.mjs`, `scripts/desktop-bild.mjs`, `scripts/desktop-bild-fixtures.mjs`, `scripts/sitzungsprobe.mjs` und die Rust-Tests unter `src-tauri/src/`. Benennt ihr Menschen oder Kanäle um, schlagen sie fehl, bis ihr die Namen dort mit ersetzt.
 
 ## Prüfungen
 
@@ -304,7 +318,7 @@ Weitere Prüfungen:
 | Prüfung | Aufruf |
 | --- | --- |
 | Windows-App, Rust-Tests | `cargo test --release --locked --manifest-path src-tauri/Cargo.toml -- --test-threads=1`; braucht eine `.env` oder die Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON` sowie die gebaute Oberfläche in `dist/` (`npx vite build --mode desktop`) |
-| Windows-App im echten Fenster | `node scripts/desktop-check.mjs` nach `npm run build:desktop`, bei geschlossener App |
+| Windows-App im echten Fenster | `node scripts/desktop-check.mjs` nach `npm run build:desktop`, bei geschlossener App; braucht PowerShell 7 (`pwsh`) |
 | Edge Function | `deno check --no-lock supabase/functions/deutschlehrer/index.ts` |
 | Installierter Konnektor | `node scripts/sitzungsprobe.mjs <kanal> <Projektordner>` |
 

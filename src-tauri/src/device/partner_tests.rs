@@ -121,8 +121,8 @@ fn stop_during_push(receive_hook: &str) {
         );
         (app, id, statuses)
     };
-    let (anna, p, statuses) = launch("Anna");
-    let (ben, t, peer_statuses) = launch("Ben");
+    let (anna, launch_a, statuses) = launch("Anna");
+    let (ben, launch_b, peer_statuses) = launch("Ben");
     wait(
         "parallel npm test, independent npm test and git pre-receive",
         &mut || {
@@ -132,15 +132,15 @@ fn stop_during_push(receive_hook: &str) {
         },
     );
     // Chat selection is a renderer concern. A connector from Projekt-B or a retired launch is rejected.
-    let session = anna.session(p).unwrap();
+    let session = anna.session(launch_a).unwrap();
     let pid = lock(&session.live).native.as_ref().unwrap().pid;
-    let mut forged = json!({"launchId":p.launch_id,"generation":p.generation,"projekt":"projekt-b","folder":root.join("Anna"),"reporterPid":pid,"sitzung":format!("kanal-{pid}"),"partner":{"phase":"notice","planId":config["primary"]}});
+    let mut forged = json!({"launchId":launch_a.launch_id,"generation":launch_a.generation,"projekt":"projekt-b","folder":root.join("Anna"),"reporterPid":pid,"sitzung":format!("kanal-{pid}"),"partner":{"phase":"notice","planId":config["primary"]}});
     assert!(session.connector(&forged).is_none());
     forged["projekt"] = json!("projekt-a");
-    forged["generation"] = json!(p.generation + 1);
+    forged["generation"] = json!(launch_a.generation + 1);
     assert!(session.connector(&forged).is_none());
 
-    fs::write(root.join("browser-launch"), serde_json::to_vec(&p).unwrap()).unwrap();
+    fs::write(root.join("browser-launch"), serde_json::to_vec(&launch_a).unwrap()).unwrap();
     wait("Stopp in the Projekt-B chat", &mut || {
         serde_json::from_str::<Launch>(&read("button-request")).is_ok()
     });
@@ -167,7 +167,7 @@ fn stop_during_push(receive_hook: &str) {
         serde_json::to_vec(lock(&statuses).last().unwrap()).unwrap(),
     )
     .unwrap();
-    anna.stop(p).unwrap(); // The older, still-running independent operation must stay untouched.
+    anna.stop(launch_a).unwrap(); // The older, still-running independent operation must stay untouched.
     fs::write(root.join("deliver-stop"), "1").unwrap();
     wait(
         "peer Esc, remote ref checked and identical retry",
@@ -213,6 +213,6 @@ fn stop_during_push(receive_hook: &str) {
     wait("Projekt-B visible beside the Projekt A stop hint", &mut || {
         root.join("browser-done").exists()
     });
-    anna.close(p).unwrap();
-    ben.close(t).unwrap();
+    anna.close(launch_a).unwrap();
+    ben.close(launch_b).unwrap();
 }

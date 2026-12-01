@@ -5,30 +5,30 @@ set local plpgsql.check_asserts=on;
 -- Anna and Ben first, drops unchanged messages and gives a failing excerpt three attempts.
 do $test$
 declare
-  anna text := gen_random_uuid()::text; cp text := gen_random_uuid()::text; ct text := gen_random_uuid()::text;
+  anna text := gen_random_uuid()::text; ca text := gen_random_uuid()::text; cb text := gen_random_uuid()::text;
   old_message public.chat_messages; human public.chat_messages; short_claude public.chat_messages;
   long_claude public.chat_messages; round_post public.chat_messages; good_claude public.chat_messages;
   round public.denkrunden; manual_id bigint; token uuid; claimed bigint[]; parts text[]; idx int;
 begin
   insert into public.schluessel(hash,teilnehmer_id)
-    select public.hallo_hash(k.key),t.id from (values ('Anna',anna),('Claude (Anna)',cp),('Claude (Ben)',ct)) k(name,key)
+    select public.hallo_hash(k.key),t.id from (values ('Anna',anna),('Claude (Anna)',ca),('Claude (Ben)',cb)) k(name,key)
       join public.teilnehmer t on t.name=k.name;
   assert not has_function_privilege('anon','public.hallo_stil_abend_vormerken()','EXECUTE');
   assert not has_function_privilege('authenticated','public.hallo_stil_abend_vormerken()','EXECUTE');
   assert has_function_privilege('service_role','public.hallo_stil_abend_vormerken()','EXECUTE');
 
   -- Start from the moment the review is switched on.
-  old_message := public.hallo_schreiben(cp,'Vor dem Einschalten geschrieben.',null,null,'projekt-b');
+  old_message := public.hallo_schreiben(ca,'Vor dem Einschalten geschrieben.',null,null,'projekt-b');
   update public.stillauf set bis_nachricht=old_message.id;
 
   human := public.hallo_schreiben(anna,'Eine Nachricht von Anna.',null,null,'projekt-b');
-  short_claude := public.hallo_schreiben(cp,'Der Test ist durchgelaufen und die Datei liegt unter docs/neu.md.',null,null,'projekt-a');
+  short_claude := public.hallo_schreiben(ca,'Der Test ist durchgelaufen und die Datei liegt unter docs/neu.md.',null,null,'projekt-a');
   round := public.hallo_denkrunde_starten(anna,'projekt-b','Eine Denkrunde','frei',1,1);
-  round_post := public.hallo_schreiben(ct,'Beitrag in der Denkrunde.',null,null,'projekt-b',round.id);
+  round_post := public.hallo_schreiben(cb,'Beitrag in der Denkrunde.',null,null,'projekt-b',round.id);
   -- Two paragraphs of about 4500 characters each do not fit into one excerpt.
-  long_claude := public.hallo_schreiben(ct,repeat('Ein langer Satz für den ersten Teil. ',120) || E'\n\n'
+  long_claude := public.hallo_schreiben(cb,repeat('Ein langer Satz für den ersten Teil. ',120) || E'\n\n'
     || repeat('Ein langer Satz für den zweiten Teil. ',120) || E'\n  \n' || 'Der kurze Schluss.',null,null,'projekt-b');
-  good_claude := public.hallo_schreiben(ct,'Alles erledigt.',null,null,'projekt-b');
+  good_claude := public.hallo_schreiben(cb,'Alles erledigt.',null,null,'projekt-b');
   manual_id := public.hallo_stil_erfassen(anna,'projekt-b','Eine Nachricht von Anna.','Kunden','Kundenhandout','api',p_nachricht=>human.id);
 
   assert public.hallo_stil_abend_vormerken()=4, 'Two short Claude messages and a long one in two parts';
@@ -42,7 +42,7 @@ begin
   assert (select quelle from public.stilproben where nachricht_id=short_claude.id)='Nachricht #'||short_claude.id;
   assert (select bool_and(verfahren='api' and api_gewuenscht and textart='Projektchat' and zielgruppe='Anna und Ben'
     and autor='Deutschlehrer') from public.stilproben where automatisch);
-  assert public.hallo_stil_offen(anna,'projekt-b')=4 and public.hallo_stil_offen(cp,'projekt-b')=0, 'Cards wait for Anna and Ben only';
+  assert public.hallo_stil_offen(anna,'projekt-b')=4 and public.hallo_stil_offen(ca,'projekt-b')=0, 'Cards wait for Anna and Ben only';
 
   -- Requests by Anna or Ben come before the evening review.
   token := gen_random_uuid();
@@ -75,7 +75,7 @@ begin
   assert not exists(select from public.hallo_stil_lauf_start(gen_random_uuid())), 'Nothing left after the third failure';
 
   -- The daily limit also holds back new evening messages.
-  perform public.hallo_schreiben(cp,'Noch eine Nachricht am selben Abend.',null,null,'projekt-b');
+  perform public.hallo_schreiben(ca,'Noch eine Nachricht am selben Abend.',null,null,'projekt-b');
   assert public.hallo_stil_abend_vormerken()=1;
   update public.stillauf set anzahl=60;
   assert not exists(select from public.hallo_stil_lauf_start(gen_random_uuid()));

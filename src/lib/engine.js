@@ -9,7 +9,7 @@ const fontFams = [
   "'Segoe UI', system-ui, sans-serif",
   "'Cascadia Code', Consolas, monospace",
   "Georgia, 'Times New Roman', serif",
-  // The typeface of the colour concepts PDF; the device's default (lib/state.js)
+  // The typeface of the design template; the device's default (lib/state.js)
   "'Figtree', 'Inter', -apple-system, sans-serif",
 ]
 
@@ -258,7 +258,7 @@ const DEVICE_COLOURS = {
   '--bg': role('display'), '--bg-alpha': '1', '--bg-start': role('display'), '--bg-end': role('display'),
   '--header-bg': role('display'), '--footer-bg': role('display'), '--sidebar-bg': role('display'),
   '--header-blur': 'none', '--footer-blur': 'none', '--sidebar-blur': 'none', '--glass-blur': 'none',
-  // Neutral bubbles, colour only on names (design brief 9.2, variant B)
+  // Neutral bubbles, colour only on names
   '--bubble-bg-a': role('flaeche'), '--bubble-bg-b': role('flaeche'), '--nav-btn-bg': role('kachel'),
   '--person-a': role('akzent-text'), '--person-a-dark': role('akzent-text'), '--person-b': role('text-leise'),
   '--person-a-bg': 'transparent', '--person-b-bg': 'transparent',

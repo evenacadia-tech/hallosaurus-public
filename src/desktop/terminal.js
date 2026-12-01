@@ -23,7 +23,7 @@ function farben() {
 }
 
 // One terminal for the whole app run: switching apps, projects or designs keeps this
-// instance, so scrollback and a half-typed prompt survive (plan, step 2).
+// instance, so scrollback and a half-typed prompt survive.
 export function terminalAnlegen(container, { eingabe, groesse }) {
   const term = new Terminal({
     allowProposedApi: true,

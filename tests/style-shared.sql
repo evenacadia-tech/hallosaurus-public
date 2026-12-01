@@ -16,16 +16,16 @@ end $$;
 -- "Für beide übernehmen" needs a personal key, counts revisions and leaves the old row alone.
 do $test$
 declare
-  anna text := gen_random_uuid()::text; ben text := gen_random_uuid()::text; cp text := gen_random_uuid()::text;
+  anna text := gen_random_uuid()::text; ben text := gen_random_uuid()::text; ca text := gen_random_uuid()::text;
   first jsonb; second jsonb; replay jsonb;
 begin
   insert into public.schluessel(hash, teilnehmer_id)
-    select public.hallo_hash(k.key), t.id from (values ('Anna', anna), ('Ben', ben), ('Claude (Anna)', cp)) k(name, key)
+    select public.hallo_hash(k.key), t.id from (values ('Anna', anna), ('Ben', ben), ('Claude (Anna)', ca)) k(name, key)
       join public.teilnehmer t on t.name = k.name;
   delete from public.app_config where key in ('style', 'stil_beide');
   insert into public.app_config(key, value) values ('style', '{"accentHue": 200}');
 
-  perform pg_temp.expect_rejection(format('select public.hallo_aussehen_uebernehmen(%L, %L, 0)', cp, '{"accentHue": 10}'),
+  perform pg_temp.expect_rejection(format('select public.hallo_aussehen_uebernehmen(%L, %L, 0)', ca, '{"accentHue": 10}'),
     'Nur Anna und Ben', '42501');
   perform pg_temp.expect_rejection(format('select public.hallo_aussehen_uebernehmen(%L, %L, 0)', 'falsch', '{"accentHue": 10}'),
     'Unbekannter Hallosaurus-Schlüssel', '28000');

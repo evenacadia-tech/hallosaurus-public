@@ -1,4 +1,4 @@
-/* Device colours for the existing apps (plan, phase 2 and 4). lib/engine.js maps the shared
+/* Device colours for the existing apps. lib/engine.js maps the shared
    variables (--ink, --surface, --border …) to the colour roles of design.css and sets
    data-farbquelle="geraet" on html. These rules replace the fixed colours of the dark
    neumorphic theme, so chat, Tresor and the work views read well on the light and the dark
@@ -39,7 +39,7 @@
 [data-farbquelle="geraet"] .msg-md pre { background: var(--farbe-terminal); color: var(--farbe-terminal-text); border: 1px solid var(--farbe-linie); }
 [data-farbquelle="geraet"] .msg-md code { background: var(--farbe-kachel); }
 
-/* Message field (PDF, "Akzent im Chat"): one field with a plus, the text and a square accent
+/* Message field: one field with a plus, the text and a square accent
    arrow, a fine accent line below. With the editor's own colours the old row layout stays. */
 .chat-feld { display: contents; }
 [data-farbquelle="geraet"] .neu-theme .chat-footer {
@@ -86,7 +86,7 @@
 }
 [data-farbquelle="geraet"] #msg-input:focus-visible { outline: none; }
 [data-farbquelle="geraet"] .workspace .workspace-heading { box-shadow: none; border-bottom: 1px solid var(--farbe-linie); }
-/* The accent marks the active choice and the main action, as in the PDF; the project colour
+/* The accent marks the active choice and the main action, as in the design template; the project colour
    stays on the project dots only. */
 [data-farbquelle="geraet"] .workspace button.primary,
 [data-farbquelle="geraet"] #work-view button.primary {

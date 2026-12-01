@@ -16,7 +16,7 @@ function knopf(text, klasse = '') {
   return node
 }
 
-// "Welches Projekt?" (plan, step 1). Resolves with the checked target { folderId, projekt, pfad }
+// "Welches Projekt?". Resolves with the checked target { folderId, projekt, pfad }
 // or with null when the person keeps the current state. Cancelling the folder dialog keeps
 // the question open. With `laufend` (the running target) a switch needs a confirmation first.
 export function projektWaehlen({ laufend = null, meldung = '', retryTarget = null } = {}) {

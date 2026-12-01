@@ -13,7 +13,7 @@ import {
 } from './chat.mjs'
 
 const ZEIGEN_HOECHSTENS = 15
-const beobachterStarten = sitzung => `Diese Sitzung hat keinen Live-Kanal und keinen laufenden Hallosaurus-Beobachter. Starte ihn jetzt mit dem Werkzeug Monitor: Befehl \`node werkzeuge/hallosaurus/beobachten.mjs ${sitzung}\`, Beschreibung „Hallosaurus Projekt B“, timeout_ms 1800000. Läuft er ab, starte ihn neu. Dann kommen Nachrichten sofort.`
+const beobachterStarten = sitzung => `Diese Sitzung hat keinen Live-Kanal und keinen laufenden Hallosaurus-Beobachter. Starte ihn jetzt mit dem Werkzeug Monitor: Befehl \`node werkzeuge/hallosaurus/beobachten.mjs ${sitzung}\`, Beschreibung „Hallosaurus ${KANAL}“, timeout_ms 1800000. Läuft er ab, starte ihn neu. Dann kommen Nachrichten sofort.`
 
 function aufraeumen() {
   const grenze = Date.now() - 30 * 24 * 3600 * 1000

@@ -18,6 +18,8 @@ if (-not (Get-Command claude -ErrorAction SilentlyContinue)) {
 # Leerzeichen brauchen sie selbst.
 $helfer = Join-Path $PSScriptRoot 'abfrage-bestaetigen.ps1'
 Start-Process -NoNewWindow -FilePath powershell.exe -ArgumentList "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$helfer`""
-# Startprofil wie in der Windows-App: Opus mit Aufwand xhigh.
+# Opus mit Aufwand xhigh wie in der Windows-App. Anders als die App setzt die Live-Sitzung
+# keinen --permission-mode: Sie nimmt Nachrichten aus dem Chat an, darum gelten für sie
+# die Berechtigungseinstellungen von Claude Code im Projekt.
 $argumente = @('--model', 'opus', '--effort', 'xhigh', '--dangerously-load-development-channels', "server:hallosaurus-$kanal")
 & claude @argumente

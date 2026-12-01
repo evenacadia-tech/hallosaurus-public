@@ -24,8 +24,11 @@ create function public.hallo_claudes() returns text[]
 language sql immutable set search_path = ''
 as $$ select array(select 'Claude (' || n || ')' from unnest(public.hallo_menschen()) with ordinality m(n, i) order by i) $$;
 
--- Nur die hallo_*-Funktionen mit Schlüsselprüfung lesen diese Einstellungen.
-revoke all on function public.hallo_kanaele(), public.hallo_menschen(), public.hallo_claudes() from public, anon, authenticated;
+-- Die Namen lesen nur die hallo_*-Funktionen mit Schlüsselprüfung. Die Kanalliste ist
+-- der Vorgabewert der Kanalparameter, darum darf jeder Aufrufer sie auswerten.
+revoke all on function public.hallo_menschen(), public.hallo_claudes() from public, anon, authenticated;
+revoke all on function public.hallo_kanaele() from public;
+grant execute on function public.hallo_kanaele() to anon, authenticated, service_role;
 -- ================================================================================
 
 -- Teilnehmer: die beiden Menschen und je ein Claude pro Mensch.
@@ -217,17 +220,17 @@ with check (bucket_id = 'hallosaurus');
 -- Projekt-A-Kanal, ältere Programme laufen also unverändert. Der Projekt-B-Kanal hat Code
 -- und Einrichtung im jeweiligen Projektordner unter werkzeuge/hallosaurus/.
 alter table public.chat_messages
-  add column kanal text not null default 'projekt-a' check (kanal = any (public.hallo_kanaele()));
+  add column kanal text not null default (public.hallo_kanaele())[1] check (kanal = any (public.hallo_kanaele()));
 create index chat_messages_kanal_id on public.chat_messages (kanal, id);
 
 drop function public.hallo_lesen(text, bigint, int);
-create function public.hallo_lesen(p_schluessel text, p_nach_id bigint default 0, p_anzahl int default 50, p_kanal text default 'projekt-a')
+create function public.hallo_lesen(p_schluessel text, p_nach_id bigint default 0, p_anzahl int default 50, p_kanal text default (public.hallo_kanaele())[1])
 returns setof public.chat_messages
 language plpgsql stable security definer set search_path = ''
 as $$
 declare
   n int := least(greatest(coalesce(p_anzahl, 50), 1), 500);
-  k text := coalesce(p_kanal, 'projekt-a');
+  k text := coalesce(p_kanal, (public.hallo_kanaele())[1]);
 begin
   perform public.hallo_teilnehmer(p_schluessel);
   if coalesce(p_nach_id, 0) > 0 then
@@ -238,7 +241,7 @@ begin
 end $$;
 
 drop function public.hallo_schreiben(text, text, text, text);
-create function public.hallo_schreiben(p_schluessel text, p_text text, p_anhang_url text default null, p_anhang_typ text default null, p_kanal text default 'projekt-a')
+create function public.hallo_schreiben(p_schluessel text, p_text text, p_anhang_url text default null, p_anhang_typ text default null, p_kanal text default (public.hallo_kanaele())[1])
 returns public.chat_messages
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -250,7 +253,7 @@ begin
     raise exception 'Leere Nachricht';
   end if;
   insert into public.chat_messages (teilnehmer_id, user_name, art, message, attachment_url, attachment_type, kanal)
-  values (t.id, t.name, t.art, coalesce(p_text, ''), p_anhang_url, p_anhang_typ, coalesce(p_kanal, 'projekt-a'))
+  values (t.id, t.name, t.art, coalesce(p_text, ''), p_anhang_url, p_anhang_typ, coalesce(p_kanal, (public.hallo_kanaele())[1]))
   returning * into m;
   return m;
 end $$;
@@ -425,7 +428,7 @@ end $$;
 
 drop function public.hallo_lesen(text, bigint, int, text);
 create function public.hallo_lesen(p_schluessel text, p_nach_id bigint default 0, p_anzahl int default 50,
-  p_kanal text default 'projekt-a', p_mit_denkrunden boolean default false)
+  p_kanal text default (public.hallo_kanaele())[1], p_mit_denkrunden boolean default false)
 returns setof public.chat_messages
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -449,7 +452,7 @@ end $$;
 
 drop function public.hallo_schreiben(text, text, text, text, text);
 create function public.hallo_schreiben(p_schluessel text, p_text text, p_anhang_url text default null,
-  p_anhang_typ text default null, p_kanal text default 'projekt-a', p_denkrunde bigint default null)
+  p_anhang_typ text default null, p_kanal text default (public.hallo_kanaele())[1], p_denkrunde bigint default null)
 returns public.chat_messages
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -515,7 +518,7 @@ begin
   return d;
 end $$;
 
-create function public.hallo_denkrunde_beenden(p_schluessel text, p_denkrunde bigint, p_kanal text default 'projekt-a')
+create function public.hallo_denkrunde_beenden(p_schluessel text, p_denkrunde bigint, p_kanal text default (public.hallo_kanaele())[1])
 returns public.denkrunden
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -536,7 +539,7 @@ begin
 end $$;
 
 create function public.hallo_denkrunde_abschliessen(p_schluessel text, p_denkrunde bigint, p_art text, p_titel text,
-  p_text text, p_betrifft text[], p_kanal text default 'projekt-a')
+  p_text text, p_betrifft text[], p_kanal text default (public.hallo_kanaele())[1])
 returns public.tresor
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -564,7 +567,7 @@ begin
   return e;
 end $$;
 
-create function public.hallo_denkrunden(p_schluessel text, p_kanal text default 'projekt-a')
+create function public.hallo_denkrunden(p_schluessel text, p_kanal text default (public.hallo_kanaele())[1])
 returns table (id bigint, created_at timestamptz, kanal text, aufgabe text, modus text, min_runden int, max_runden int,
   bis timestamptz, gestellt_von text, status text, ergebnis_id bigint, beendet_am timestamptz,
   runden int, nachrichten int, wartet_auf text[])
@@ -590,7 +593,7 @@ begin
   order by d.id desc;
 end $$;
 
-create function public.hallo_denkrunde_lesen(p_schluessel text, p_denkrunde bigint, p_kanal text default 'projekt-a')
+create function public.hallo_denkrunde_lesen(p_schluessel text, p_denkrunde bigint, p_kanal text default (public.hallo_kanaele())[1])
 returns setof public.chat_messages
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -617,7 +620,7 @@ begin
   return e;
 end $$;
 
-create function public.hallo_tresor_entscheiden(p_schluessel text, p_id bigint, p_aktion text, p_begruendung text default null, p_kanal text default 'projekt-a')
+create function public.hallo_tresor_entscheiden(p_schluessel text, p_id bigint, p_aktion text, p_begruendung text default null, p_kanal text default (public.hallo_kanaele())[1])
 returns public.tresor
 language plpgsql volatile security definer set search_path = ''
 as $$
@@ -669,7 +672,7 @@ begin
   return e;
 end $$;
 
-create function public.hallo_tresor_lesen(p_schluessel text, p_kanal text default 'projekt-a', p_status text default null, p_id bigint default null)
+create function public.hallo_tresor_lesen(p_schluessel text, p_kanal text default (public.hallo_kanaele())[1], p_status text default null, p_id bigint default null)
 returns setof public.tresor
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -827,7 +830,7 @@ alter function public.hallo_denkrunde_abschliessen(text,bigint,text,text,text,te
 revoke all on function public.hallo_denkrunde_abschluss_basis(text,bigint,text,text,text,text[],text) from public, anon, authenticated;
 
 create function public.hallo_denkrunde_abschliessen(p_schluessel text, p_denkrunde bigint, p_art text, p_titel text,
-  p_text text, p_betrifft text[], p_kanal text default 'projekt-a', p_ergebnis jsonb default null)
+  p_text text, p_betrifft text[], p_kanal text default (public.hallo_kanaele())[1], p_ergebnis jsonb default null)
 returns public.tresor
 language plpgsql volatile security definer set search_path = ''
 as $$

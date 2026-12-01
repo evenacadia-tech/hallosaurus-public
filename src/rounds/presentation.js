@@ -7,11 +7,13 @@ export const goals = {
   pruefung: ['Etwas prüfen', 'Beide prüfen eine Fassung. Jeder Befund nennt Schwere, Fundstelle, Auswirkung und den zugehörigen Fadenbeitrag.'],
 }
 
-export const callbackCase = {
-  task: 'Ein Anrufer fragt „Kann mich morgen früh jemand zurückrufen?“ Was soll der Bot antworten? Formuliere höchstens zwei Sätze, die sich am Telefon sagen lassen.',
-  criteria: '1. Jede Aussage muss durch die vorliegenden Fallinformationen gedeckt sein.\n2. Der Anrufer soll einen konkreten nächsten Schritt kennen.\n3. Die Antwort soll am Telefon kurz und verständlich sein.',
-  a: 'Die Rufnummer ist unterdrückt. Der Anrufer hat sie im Gespräch noch nicht genannt.',
-  b: 'Der Bot kann dem Team eine Nummer und eine Wunschzeit weitergeben. Einen Rückruftermin kann er weder einsehen noch buchen.',
+// An invented example for trying a round with two separate case notes: each Claude knows
+// one half, and only together do they find a sentence that promises nothing wrong.
+export const sampleCase = {
+  task: 'Welcher Satz kommt in die Versionshinweise zum neuen Export? Formuliere höchstens zwei kurze Sätze für alle Nutzer.',
+  criteria: '1. Jede Aussage muss durch die vorliegenden Notizen gedeckt sein.\n2. Eine bekannte Einschränkung wird genannt.\n3. Die Sätze sind kurz und ohne Fachwörter verständlich.',
+  a: 'Seit Version 2.3 nimmt der Export auch die Anhänge eines Projekts mit.',
+  b: 'Anhänge über 5 MB fehlen im Export noch. Sie kommen erst mit Version 2.4.',
 }
 
 export function firstDrafts(messages = []) {
@@ -95,8 +97,8 @@ export function roundSlides(round, briefing, messages, proposal) {
   const result = resultBlocks(briefing)
   if (!result.length && proposal) result.push([proposal.titel, proposal.text])
   if (result.length) {
-    if (round.aufgabe === callbackCase.task) result.push([
-      'Zwei Fragen ans Publikum', 'Verspricht der Satz einen Termin? Bekommt das Team eine Nummer für den Rückruf?',
+    if (round.aufgabe === sampleCase.task) result.push([
+      'Zwei Prüffragen', 'Verspricht der Satz mehr, als die Notizen decken? Nennt er die Einschränkung?',
     ])
     slides.push({ title: 'Das gemeinsame Ergebnis', blocks: result })
   }
@@ -107,19 +109,19 @@ export function roundSlides(round, briefing, messages, proposal) {
 }
 
 const sampleMessages = [
-  { id: 1, art: 'claude', user_name: claudeVon(PERSONEN[0]), message: 'Unter welcher Nummer können wir Sie morgen früh erreichen?' },
-  { id: 2, art: 'claude', user_name: claudeVon(PERSONEN[1]), message: 'Ich kann Ihren Wunsch ans Team weitergeben. Eine feste Rückrufzeit kann ich nicht zusagen.' },
+  { id: 1, art: 'claude', user_name: claudeVon(PERSONEN[0]), message: 'Der Export enthält jetzt alle Anhänge eines Projekts.' },
+  { id: 2, art: 'claude', user_name: claudeVon(PERSONEN[1]), message: 'Anhänge über 5 MB fehlen im Export noch.' },
 ]
-const sampleAnswer = 'Ich gebe Ihren Wunsch für morgen früh gern ans Team weiter. Unter welcher Nummer erreichen wir Sie?'
+const sampleAnswer = 'Der Export nimmt jetzt auch Anhänge mit. Dateien über 5 MB folgen mit Version 2.4.'
 const sampleSlides = roundSlides(
-  { aufgabe: callbackCase.task, ergebnis_id: null },
-  { ziel: 'loesung', kriterien: callbackCase.criteria, quellen: [
-    { empfaenger: claudeVon(PERSONEN[0]), text: callbackCase.a }, { empfaenger: claudeVon(PERSONEN[1]), text: callbackCase.b },
+  { aufgabe: sampleCase.task, ergebnis_id: null },
+  { ziel: 'loesung', kriterien: sampleCase.criteria, quellen: [
+    { empfaenger: claudeVon(PERSONEN[0]), text: sampleCase.a }, { empfaenger: claudeVon(PERSONEN[1]), text: sampleCase.b },
   ], ergebnis: {
     empfehlung: sampleAnswer,
-    abwaegung: 'Eine Terminbestätigung würde etwas zusagen, das der Bot nicht buchen kann.',
+    abwaegung: '„Alle Anhänge“ würde mehr versprechen, als Version 2.3 liefert.',
     aenderung: { art: 'geaendert', erstbeitrag: 1, erstfassung: sampleMessages[0].message, beleg: 2,
-      einwand: 'Eine feste Rückrufzeit kann ich nicht zusagen.', endfassung: sampleAnswer },
+      einwand: 'Anhänge über 5 MB fehlen im Export noch.', endfassung: sampleAnswer },
   } }, sampleMessages)
 sampleSlides.push({ title: 'Wer entscheidet?', blocks: [['Gemeinsamer Beschluss', 'In einer echten Runde geht das Ergebnis als Vorschlag in den Tresor. ' + PERSONEN.join(' und ') + ' entscheiden dort.']] })
 
@@ -162,7 +164,7 @@ export function updateProjection(round, briefing, messages) {
 }
 
 export function initPresentation() {
-  byId('round-rehearse').addEventListener('click', () => openStage(sampleSlides, 'Erfundener Rückruffall · Beispielverlauf'))
+  byId('round-rehearse').addEventListener('click', () => openStage(sampleSlides, 'Erfundenes Beispiel · Beispielverlauf'))
   byId('round-stage').addEventListener('close', () => { stage = null; byId('round-stage-content').replaceChildren() })
   byId('stage-prev').addEventListener('click', () => { if (stage.index > 0) { stage.index--; renderStage() } })
   byId('stage-next').addEventListener('click', () => { if (stage.index < stage.slides.length - 1) { stage.index++; renderStage() } })

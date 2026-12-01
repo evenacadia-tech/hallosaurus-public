@@ -3,8 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import { launchBrowser } from './support/browser.mjs'
 
-// The colour roles in src/styles/design.css, the names both build sides rely on
-// (plan, "Naht zwischen den Bauseiten").
+// The colour roles in src/styles/design.css, the names the shell and the device rely on.
 const ROLES = [
   'gehaeuse', 'gehaeuse-flaeche', 'gehaeuse-taste', 'gehaeuse-abschluss', 'display-rand', 'stopp',
   'display', 'flaeche', 'kachel', 'linie', 'text', 'text-leise', 'akzent', 'auf-akzent', 'akzent-text', 'punkt',

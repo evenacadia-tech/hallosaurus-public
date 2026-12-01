@@ -24,7 +24,7 @@
   <div class="bg-layer" id="bg-depth"></div>
 </div>
 
-<!-- Status bar inside the display, above every app (plan, phase 4; PDF page 2) -->
+<!-- Status bar inside the display, above every app -->
 <div class="statusleiste" id="statusleiste" lang="de">
   <span class="status-anwesenheit"><span class="presence-dot" id="dot"></span><span class="presence-name" id="other-label"></span><span class="presence-status" id="online-status">offline</span></span>
   <button type="button" class="status-claude" id="status-claude"><span class="status-claude-punkt" aria-hidden="true"></span><span id="status-claude-text"></span></button>
@@ -42,7 +42,7 @@
 <div class="main">
   <div class="view-container">
 
-    <!-- Home menu (PDF page 2): two widgets and nine apps in a 3×3 grid; the first five stand where
+    <!-- Home menu: two widgets and nine apps in a 3×3 grid; the first five stand where
          the template has them -->
     <section class="view home" id="home-view" aria-labelledby="home-title" lang="de">
       <h1 class="home-titel" id="home-title"><span class="home-logo" aria-hidden="true"></span><span>Hallosaurus</span></h1>
@@ -193,7 +193,7 @@
               <button type="button" id="round-blind-list">Blindproben</button>
             </div></div>
             <div id="round-list" class="workspace-list"></div>
-            <button type="button" id="round-rehearse">Rückruffall proben</button>
+            <button type="button" id="round-rehearse">Beispiel ansehen</button>
           </div>
           <div id="round-detail" hidden>
             <article class="workspace-card" id="round-summary"></article>
@@ -210,7 +210,7 @@
       <dialog id="round-dialog" aria-labelledby="new-round-title">
         <form id="round-form">
           <h2 id="new-round-title">Neue Denkrunde</h2>
-          <button type="button" id="round-use-case">Rückruffall einsetzen</button>
+          <button type="button" id="round-use-case">Beispiel einsetzen</button>
           <label>Aufgabe<textarea name="task" rows="3" maxlength="20000" required></textarea></label>
           <label>Was soll herauskommen?<select name="goal">
             <option value="ideen">Ideen finden</option>
@@ -275,16 +275,6 @@
           <label class="modus-karte"><input type="radio" name="modus" value="dunkel"><span>Dunkel</span></label>
         </fieldset>
         <p class="workspace-detail">Gilt nur für dieses Gerät.</p>
-        <section class="einstellung" id="werkzeuge" aria-labelledby="werkzeuge-titel">
-          <h2 id="werkzeuge-titel">Werkzeuge</h2>
-          <div class="workspace-actions">
-            <button type="button" id="nav-compositor">Compositor starten</button>
-            <button type="button" id="nav-map">Arbeitsplatzkarte</button>
-            <button type="button" id="nav-debate">Debattierwerkzeug</button>
-            <button type="button" id="nav-extensions">Erweiterungen</button>
-            <button type="button" id="nav-cheatsheet">Spickzettel</button>
-          </div>
-        </section>
       </div></div>
     </section>
 

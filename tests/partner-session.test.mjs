@@ -87,7 +87,7 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
   const git = (...args) => execFileSync('git',args,{cwd,encoding:'utf8',windowsHide:true,stdio:['ignore','pipe','pipe']}).trim()
   const push = (...args) => promisify(execFile)('git',['push',...args],{cwd,windowsHide:true})
   git('init','--bare',remote)
-  git('init','-b','anna/rueckruf')
+  git('init','-b','anna/export')
   git('config','user.name','Test')
   git('config','user.email','fixture@example.invalid')
   git('remote','add','origin',remote)
@@ -104,7 +104,7 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
   await writeFile(join(cwd,'check.cjs'),"require('node:assert/strict').equal(new Set(['id','id']).size, 1)\n")
   git('add','package.json','check.cjs','acceptance.cjs')
   git('commit','-m','Fixture')
-  const commit = git('rev-parse','HEAD'), cp = 'Claude (Anna)', ct = 'Claude (Ben)'
+  const commit = git('rev-parse','HEAD'), ca = 'Claude (Anna)', cb = 'Claude (Ben)'
   function client(name) {
     return async (method,args) => {
       const entries = Object.entries({p_schluessel:'fixture-'+name,p_kanal:'projekt-b',...args})
@@ -121,7 +121,7 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
     try {
       let raw=''; for await (const chunk of req) raw+=chunk
       const {method,args}=JSON.parse(raw)
-      res.end(JSON.stringify(await client(cp)(method,args)))
+      res.end(JSON.stringify(await client(ca)(method,args)))
     } catch (error) { res.writeHead(400); res.end(error.message) }
   }).listen(0,'127.0.0.1')
   await once(server,'listening')
@@ -135,29 +135,29 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
     'if(!res.ok)throw new Error(await res.text());return res.json()}',
   ].join('\n'))
   let plan = await client('Anna')('hallo_arbeit_anlegen',{
-    p_titel:'Rückruf',p_plantext:'Eine Bitte speichern und bestätigen.',p_schnittstelle:'request-id',
+    p_titel:'Export',p_plantext:'Eine Bitte speichern und bestätigen.',p_schnittstelle:'request-id',
     p_abnahme:'Je ID eine Bitte',p_startfreigabe:false,p_pushfreigabe:true,p_vorgang:randomUUID(),
   })
   const id = plan.id
-  for (const [name,branch] of [[cp,'anna/rueckruf'],[ct,'ben/dienst']]) {
+  for (const [name,branch] of [[ca,'anna/export'],[cb,'ben/dienst']]) {
     plan = await client(name)('hallo_arbeit_plan',{p_plan:id,p_aktion:'aufteilen',p_revision:plan.revision,
-      p_daten:{bereich:branch,zielbranch:branch,partnertest:'Zwei Eingaben mit gleicher ID.',testskript:name===cp?'test:ben':'test:partner'}})
+      p_daten:{bereich:branch,zielbranch:branch,partnertest:'Zwei Eingaben mit gleicher ID.',testskript:name===ca?'test:ben':'test:partner'}})
   }
-  for (const name of [cp,ct]) plan = await client(name)('hallo_arbeit_plan',{p_plan:id,p_aktion:'einigen',p_revision:plan.revision})
+  for (const name of [ca,cb]) plan = await client(name)('hallo_arbeit_plan',{p_plan:id,p_aktion:'einigen',p_revision:plan.revision})
   assert.equal(plan.status,'aktiv')
   const lostReplies=new Set()
   const sessionRpc=async (method,args)=>{
-    const result=await client(cp)(method,args)
+    const result=await client(ca)(method,args)
     if (method==='hallo_arbeit_teil' && lostReplies.delete(args.p_aktion)) throw new Error('Unterbrochene Testverbindung')
     return result
   }
-  const makeWorker = () => createPartner({rpc:sessionRpc,name:cp,channel:'projekt-b',cwd,connectorUrl:pathToFileURL(connector)})
+  const makeWorker = () => createPartner({rpc:sessionRpc,name:ca,channel:'projekt-b',cwd,connectorUrl:pathToFileURL(connector)})
   let worker = makeWorker()
   t.after(()=>worker.close())
   const act = (aktion,extra) => worker.act({aktion,plan:id,...extra})
   await act('uebernehmen')
   await assert.rejects(act('pushen'),/testen/)
-  await assert.rejects(push('origin','anna/rueckruf'),/bestandene Tests|geprüften Commit/)
+  await assert.rejects(push('origin','anna/export'),/bestandene Tests|geprüften Commit/)
   git('branch','ordinary')
   await writeFile(join(cwd,'.git','blocked'),'existing policy')
   await assert.rejects(push('origin','ordinary'))
@@ -167,7 +167,7 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
   await writeFile(join(cwd,'untracked.txt'),'Offener Entwurf')
   await assert.rejects(act('testen',{nachweis:'Doppelte ID'}),/Arbeitsbaum/)
   await rm(join(cwd,'untracked.txt'))
-  const own = p => p.teile.find(part => part.claude === cp)
+  const own = p => p.teile.find(part => part.claude === ca)
   await writeFile(join(temp,'fail-acceptance'),'fail only the partner case')
   plan = await act('testen',{testskript:'test:projekt',nachweis:'Freitext allein genügt nicht.'})
   assert.equal(own(plan).test_ok,false)
@@ -180,13 +180,13 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
   assert.equal(own(plan).test_ok,true)
   assert.equal(own(plan).getestetes_skript,'test:partner')
   await assert.rejects(act('pushen'),/testen|freigeben/)
-  await assert.rejects(push('origin','anna/rueckruf'),/Push-Freigabe/)
-  assert.equal(git('ls-remote','--heads','origin','anna/rueckruf'),'')
-  await client('Anna')('hallo_arbeit_teil',{p_plan:id,p_claude:cp,p_aktion:'push_freigeben',p_revision:own(plan).revision,
-    p_daten:{branch:'anna/rueckruf',commit}})
-  await assert.rejects(push('origin','HEAD:other-destination'),/origin\/anna\/rueckruf/)
+  await assert.rejects(push('origin','anna/export'),/Push-Freigabe/)
+  assert.equal(git('ls-remote','--heads','origin','anna/export'),'')
+  await client('Anna')('hallo_arbeit_teil',{p_plan:id,p_claude:ca,p_aktion:'push_freigeben',p_revision:own(plan).revision,
+    p_daten:{branch:'anna/export',commit}})
+  await assert.rejects(push('origin','HEAD:other-destination'),/origin\/anna\/export/)
   await writeFile(join(cwd,'.git','blocked'),'existing policy')
-  await assert.rejects(push('origin','anna/rueckruf'))
+  await assert.rejects(push('origin','anna/export'))
   await rm(join(cwd,'.git','blocked'))
   for (let i=0;i<100;i++) {
     plan=await client('Anna')('hallo_arbeit_lesen',{p_plan:id})
@@ -194,17 +194,17 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
     await delay(100)
   }
   assert.equal(own(plan).status,'push_fehler')
-  plan=await client('Anna')('hallo_arbeit_teil',{p_plan:id,p_claude:cp,p_aktion:'push_freigeben',p_revision:own(plan).revision,
-    p_daten:{branch:'anna/rueckruf',commit}})
-  await push('origin','anna/rueckruf')
+  plan=await client('Anna')('hallo_arbeit_teil',{p_plan:id,p_claude:ca,p_aktion:'push_freigeben',p_revision:own(plan).revision,
+    p_daten:{branch:'anna/export',commit}})
+  await push('origin','anna/export')
   plan = await act('status_pruefen')
   assert.equal(own(plan).status,'gepusht')
-  assert.equal(git('ls-remote','--heads','origin','anna/rueckruf'),commit+'\trefs/heads/anna/rueckruf')
+  assert.equal(git('ls-remote','--heads','origin','anna/export'),commit+'\trefs/heads/anna/export')
 
   worker.close()
   git('commit','--allow-empty','-m','Local work after last checkpoint')
   const nextCommit=git('rev-parse','HEAD')
-  const expire = () => pg.query("update public.arbeitsanteile set zuletzt_aktiv=clock_timestamp()-interval '91 seconds' where plan_id=$1 and claude=$2",[id,cp])
+  const expire = () => pg.query("update public.arbeitsanteile set zuletzt_aktiv=clock_timestamp()-interval '91 seconds' where plan_id=$1 and claude=$2",[id,ca])
   worker=makeWorker()
   await assert.rejects(act('uebernehmen'),/andere Sitzung/)
   await expire()
@@ -213,13 +213,13 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
   assert.equal(own(plan).status,'arbeit')
   assert.equal(own(plan).test_ok,null)
   assert.equal(own(plan).freigegeben_sha,null)
-  await assert.rejects(push('origin','anna/rueckruf'),/bestandene Tests/)
+  await assert.rejects(push('origin','anna/export'),/bestandene Tests/)
   plan=await act('testen')
-  await client('Anna')('hallo_arbeit_teil',{p_plan:id,p_claude:cp,p_aktion:'push_freigeben',p_revision:own(plan).revision,
-    p_daten:{branch:'anna/rueckruf',commit:nextCommit}})
+  await client('Anna')('hallo_arbeit_teil',{p_plan:id,p_claude:ca,p_aktion:'push_freigeben',p_revision:own(plan).revision,
+    p_daten:{branch:'anna/export',commit:nextCommit}})
   plan=await act('pushen')
   assert.equal(own(plan).status,'gepusht')
-  assert.equal(git('ls-remote','--heads','origin','anna/rueckruf'),nextCommit+'\trefs/heads/anna/rueckruf')
+  assert.equal(git('ls-remote','--heads','origin','anna/export'),nextCommit+'\trefs/heads/anna/export')
 
   await rm(join(temp,'running'),{force:true})
   await writeFile(join(temp,'hold-test'),'hold partner test')
@@ -248,11 +248,11 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
   plan=await client('Anna')('hallo_arbeit_anlegen',{p_titel:'Abweichende Fassung',p_plantext:'Fassung prüfen',p_schnittstelle:'ID',
     p_abnahme:'Test',p_startfreigabe:false,p_pushfreigabe:true,p_vorgang:randomUUID()})
   const restartId=plan.id
-  for(const [name,branch] of [[cp,'anna/abweichend'],[ct,'ben/neu']]) {
+  for(const [name,branch] of [[ca,'anna/abweichend'],[cb,'ben/neu']]) {
     plan=await client(name)('hallo_arbeit_plan',{p_plan:restartId,p_aktion:'aufteilen',p_revision:plan.revision,
       p_daten:{bereich:branch,zielbranch:branch,partnertest:'Abnahme',testskript:'test:partner'}})
   }
-  for(const name of [cp,ct]) plan=await client(name)('hallo_arbeit_plan',{p_plan:restartId,p_aktion:'einigen',p_revision:plan.revision})
+  for(const name of [ca,cb]) plan=await client(name)('hallo_arbeit_plan',{p_plan:restartId,p_aktion:'einigen',p_revision:plan.revision})
   git('merge','--ff-only','previous-assignment')
   await worker.act({plan:restartId,aktion:'uebernehmen'})
   worker.close()
@@ -261,7 +261,7 @@ test('the local worker tests the checked-out commit and pushes only the human-ap
   git('commit','--allow-empty','-m','Divergent local fixture')
   git('branch','-f','anna/abweichend','HEAD')
   git('switch','anna/abweichend')
-  await pg.query("update public.arbeitsanteile set zuletzt_aktiv=clock_timestamp()-interval '91 seconds' where plan_id=$1 and claude=$2",[restartId,cp])
+  await pg.query("update public.arbeitsanteile set zuletzt_aktiv=clock_timestamp()-interval '91 seconds' where plan_id=$1 and claude=$2",[restartId,ca])
   await assert.rejects(worker.act({plan:restartId,aktion:'uebernehmen'}),/nicht fort/)
   await client('Ben')('hallo_arbeit_plan',{p_plan:restartId,p_aktion:'stoppen',p_revision:plan.revision})
   const stopped=await worker.act({plan:restartId,aktion:'stopp_quittieren'})

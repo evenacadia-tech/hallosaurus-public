@@ -3,39 +3,39 @@ set local plpgsql.check_asserts=on;
 do $test$
 declare
   anna text := gen_random_uuid()::text; ben text := gen_random_uuid()::text;
-  cp text := gen_random_uuid()::text; ct text := gen_random_uuid()::text;
+  ca text := gen_random_uuid()::text; cb text := gen_random_uuid()::text;
   m public.chat_messages; id1 bigint; id2 bigint; item jsonb; token uuid := gen_random_uuid(); batch jsonb; n int;
-  reflection jsonb := '{"wer":"Das Team ruft an.","wann":"Morgen bleibt ein Wunsch.","verbindlichkeit":"Die Rückrufbitte wird weitergegeben."}';
+  reflection jsonb := '{"wer":"Das Team liefert.","wann":"Version 2.4 bleibt ein Plan.","verbindlichkeit":"Die Einschränkung wird genannt."}';
 begin
   insert into public.schluessel(hash,teilnehmer_id)
-    select public.hallo_hash(k.key),t.id from (values ('Anna',anna),('Ben',ben),('Claude (Anna)',cp),('Claude (Ben)',ct)) k(name,key)
+    select public.hallo_hash(k.key),t.id from (values ('Anna',anna),('Ben',ben),('Claude (Anna)',ca),('Claude (Ben)',cb)) k(name,key)
       join public.teilnehmer t on t.name=k.name;
   assert not has_table_privilege('anon','public.stilproben','SELECT');
   assert not has_function_privilege('anon','public.hallo_stil_lauf_start(uuid)','EXECUTE');
-  m := public.hallo_schreiben(anna,'Original. Wir versuchen, Sie morgen zu erreichen.',null,null,'projekt-b');
-  id1 := public.hallo_stil_markieren(anna,'projekt-b','Wir versuchen, Sie morgen zu erreichen.','Anrufende','Projektchat',null,null,m.id);
-  assert public.hallo_stil_markieren(anna,'projekt-b','Wir versuchen, Sie morgen zu erreichen.','Anrufende','Projektchat',null,null,m.id)=id1;
+  m := public.hallo_schreiben(anna,'Original. Wir liefern große Anhänge mit Version 2.4.',null,null,'projekt-b');
+  id1 := public.hallo_stil_markieren(anna,'projekt-b','Wir liefern große Anhänge mit Version 2.4.','Nutzer','Projektchat',null,null,m.id);
+  assert public.hallo_stil_markieren(anna,'projekt-b','Wir liefern große Anhänge mit Version 2.4.','Nutzer','Projektchat',null,null,m.id)=id1;
   begin
     perform public.hallo_stil_markieren(ben,'projekt-a',m.message,'X','Projektchat',null,null,m.id);
     raise exception 'Wrong channel accepted';
   exception when others then if sqlerrm not like 'Der Auszug%' then raise; end if; end;
   assert public.hallo_stil_offen(ben,'projekt-b')=1;
-  perform public.hallo_stil_bearbeiten(cp,'projekt-b',id1,'vorschlagen','Wir rufen morgen an.');
+  perform public.hallo_stil_bearbeiten(ca,'projekt-b',id1,'vorschlagen','Wir rufen morgen an.');
   begin
-    perform public.hallo_stil_bearbeiten(cp,'projekt-b',id1,'pruefen',null,reflection);
+    perform public.hallo_stil_bearbeiten(ca,'projekt-b',id1,'pruefen',null,reflection);
     raise exception 'Self review accepted';
   exception when others then if sqlerrm not like 'Diese Bearbeitung%' then raise; end if; end;
-  perform public.hallo_stil_bearbeiten(ct,'projekt-b',id1,'pruefen',null,
+  perform public.hallo_stil_bearbeiten(cb,'projekt-b',id1,'pruefen',null,
     reflection || '{"verbindlichkeit":"Aus einem Versuch wurde eine feste Zusage."}'::jsonb);
-  perform public.hallo_stil_bearbeiten(anna,'projekt-b',id1,'annehmen','Wir geben Ihren Wunsch weiter.');
-  assert (select endfassung='Wir geben Ihren Wunsch weiter.' from public.hallo_stil_beispiele(ct,'projekt-b','Projektchat'));
-  assert not exists(select from public.hallo_stil_beispiele(ct,'projekt-a'));
-  assert not exists(select from public.hallo_stil_beispiele(ct,'projekt-b','Kundenhandout'));
+  perform public.hallo_stil_bearbeiten(anna,'projekt-b',id1,'annehmen','Der Export nimmt Anhänge mit.');
+  assert (select endfassung='Der Export nimmt Anhänge mit.' from public.hallo_stil_beispiele(cb,'projekt-b','Projektchat'));
+  assert not exists(select from public.hallo_stil_beispiele(cb,'projekt-a'));
+  assert not exists(select from public.hallo_stil_beispiele(cb,'projekt-b','Kundenhandout'));
 
   for n in 1..6 loop
     id2 := public.hallo_stil_markieren(anna,'projekt-b','Absatz '||n,'Kunden','Kundenhandout','Handout, Absatz '||n,'v1',null,true);
-    perform public.hallo_stil_bearbeiten(cp,'projekt-b',id2,'vorschlagen','Aus der Gegenlese.');
-    perform public.hallo_stil_bearbeiten(ct,'projekt-b',id2,'pruefen',null,reflection);
+    perform public.hallo_stil_bearbeiten(ca,'projekt-b',id2,'vorschlagen','Aus der Gegenlese.');
+    perform public.hallo_stil_bearbeiten(cb,'projekt-b',id2,'pruefen',null,reflection);
   end loop;
   -- Model a day on which 55 of the 60 daily excerpts are already processed.
   update public.stillauf set tag=(now() at time zone 'Europe/Berlin')::date,anzahl=55;
@@ -70,7 +70,7 @@ begin
   perform public.hallo_stil_urteilen(ben,'projekt-b',id2,'B',11);
   assert exists(select from public.hallo_stil_lesen(ben,'projekt-b',null,'verworfen') x where (x->>'id')::bigint=id2);
   assert (public.hallo_stil_vergleichsbilanz(ben,'projekt-b')->>'anzahl')::int=2;
-  id1 := public.hallo_stil_markieren(ct,'projekt-a','Vorab markiert.','Kunden','Kundenhandout','Handout, Absatz 2','v3');
+  id1 := public.hallo_stil_markieren(cb,'projekt-a','Vorab markiert.','Kunden','Kundenhandout','Handout, Absatz 2','v3');
   assert id1=public.hallo_stil_markieren(ben,'projekt-a','Vorab markiert.','Kunden','Kundenhandout','Handout, Absatz 2','v3',null,true);
   assert exists(select from public.hallo_stil_lesen(ben,'projekt-a') x where (x->>'id')::bigint=id1 and (x->>'api')::boolean);
 end $test$;

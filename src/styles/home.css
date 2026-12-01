@@ -1,4 +1,4 @@
-/* Home menu and app frame inside the display (plan, phase 4; design brief, section 6). Colours,
+/* Home menu and app frame inside the display. Colours,
    radii and spacing come from design.css. The display stays flat and clear. */
 
 body.neu-theme {
@@ -11,7 +11,7 @@ body.neu-theme > .statusleiste { grid-area: status; }
 body.neu-theme > .main { grid-area: main; min-height: 0; }
 body.neu-theme > .home-leiste { grid-area: home; }
 
-/* --- Status bar (PDF page 2, scaled to the 368 px display): tight under the display edge,
+/* --- Status bar (scaled to the 368 px display): tight under the display edge,
    the other person on the left, the chip on the right, a fine inset line below --- */
 .statusleiste {
   position: relative; z-index: 12;
@@ -69,8 +69,8 @@ body.neu-theme > .home-leiste { grid-area: home; }
   margin: 0 0 35px;
   font-size: 31px; line-height: 35px; font-weight: 700; letter-spacing: -0.045em; color: var(--farbe-text);
 }
-/* The dino from the PDF, a line whose back turns into a speech bubble; its colour is the dot
-   tone of each design, as in the template. */
+/* The dino logo, a line whose back turns into a speech bubble; its colour is the dot
+   tone of each design, as in the design template. */
 .home-logo {
   width: 45px; height: 35px; flex-shrink: 0; background: var(--farbe-punkt);
   -webkit-mask: url('../assets/dino-logo.png') center / 100% 100% no-repeat;
@@ -105,7 +105,7 @@ button.widget-text:enabled { cursor: pointer; }
 button.widget-text:enabled:hover { text-decoration: underline; }
 button.widget-text:disabled { color: var(--farbe-text-leise); }
 
-/* --- Nine app icons in a 3×3 grid (PDF: 56 px tiles, 109 px columns, 101 px rows) --- */
+/* --- Nine app icons in a 3×3 grid (56 px tiles, 109 px columns, 101 px rows) --- */
 .app-raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 23px 0; margin-top: 35px; }
 .app-icon {
   display: flex; flex-direction: column; align-items: center; gap: 9px;
@@ -119,7 +119,7 @@ button.widget-text:disabled { color: var(--farbe-text-leise); }
   transition: transform var(--dauer-kurz) var(--kurve);
 }
 .app-kachel svg { width: 26px; height: 26px; stroke-width: 1.5; }
-/* The five symbols of the PDF template, coloured like the other icons */
+/* The five symbols of the design template, coloured like the other icons */
 .app-glyph {
   width: 26px; height: 26px; background: currentColor;
   -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat;
@@ -135,7 +135,7 @@ button.widget-text:disabled { color: var(--farbe-text-leise); }
 .app-icon:focus-visible .app-kachel { outline: 2px solid var(--farbe-fokus); outline-offset: 3px; }
 .app-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Badges: an accent dot on the tile's corner (PDF, "Stil-Badge"); counts stay for screen readers */
+/* Badges: an accent dot on the tile's corner; counts stay for screen readers */
 .app-kachel .badge, .app-kachel #vault-badge, .app-kachel #writing-count {
   position: absolute; top: -2px; right: -2px; box-sizing: border-box;
   width: 12px; height: 12px; min-width: 0; padding: 0; border-radius: 50%; overflow: hidden;
@@ -146,7 +146,7 @@ button.widget-text:disabled { color: var(--farbe-text-leise); }
 .app-kachel .badge.on { display: block; }
 #terminal-badge.on { background: var(--farbe-hinweis); }
 
-/* --- Home bar: the PDF's line, clear of the lowest 10 px and the round corners --- */
+/* --- Home bar: a thin line, clear of the lowest 10 px and the round corners --- */
 .home-leiste {
   display: flex; justify-content: center; padding: 0 0 10px;
   background: var(--farbe-display);
@@ -184,7 +184,7 @@ button.widget-text:disabled { color: var(--farbe-text-leise); }
 .design-text { display: grid; gap: 2px; font-size: 13px; }
 .design-text span { color: var(--farbe-text-leise); }
 /* A small picture of each design: casing with its closing edge, dark and light display. These are
-   fixed previews of the other design too, so they carry their own PDF values. */
+   fixed previews of the other design too, so they carry their own template values. */
 .design-muster {
   width: 46px; height: 46px; flex-shrink: 0; padding: 5px 5px 9px; border-radius: 10px;
   display: grid; grid-template-columns: 1fr 1fr; gap: 0;
@@ -194,7 +194,6 @@ button.widget-text:disabled { color: var(--farbe-text-leise); }
 .design-muster[data-muster="brandung"] span { background: linear-gradient(90deg, #10161A 50%, #DAE1EE 50%); box-shadow: inset 0 0 0 1px #566680; }
 .design-muster[data-muster="abendglut"] { background: linear-gradient(#25323E 80%, #AA8064 80%); }
 .design-muster[data-muster="abendglut"] span { background: linear-gradient(90deg, #25323E 50%, #F4E7D6 50%); box-shadow: inset 0 0 0 1px #725E59; }
-#werkzeuge[hidden] { display: none; }
 
 /* --- Style editor inside the display --- */
 #editor-view { background: var(--farbe-display); }
@@ -203,7 +202,6 @@ button.widget-text:disabled { color: var(--farbe-text-leise); }
 #editor-view #editor-close { display: none; }
 #editor-view #ed-footer { position: sticky; bottom: 0; z-index: 3; background: var(--farbe-display); }
 #settings-view .workspace-heading { box-shadow: none; }
-#werkzeuge h2 { margin-bottom: var(--abstand-2); }
 
 /* --- Terminal hint in the web version and the standalone files --- */
 .terminal-hinweis { margin: auto; max-width: 30ch; padding: var(--abstand-5); text-align: center; font-size: 14px; line-height: 1.5; color: var(--farbe-text); }

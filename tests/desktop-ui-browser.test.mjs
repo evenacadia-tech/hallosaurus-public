@@ -80,7 +80,7 @@ test('the device asks for a project, runs the terminal and stops or switches its
   })
   const calls = () => page.evaluate(() => __test.calls)
   const named = async name => (await calls()).filter(([command]) => command === name).map(([, args]) => args)
-  // With Ben's home menu (phase 4) the app icons sit only there; the home bar leads back first.
+  // With the home menu the app icons sit only there; the home bar leads back first.
   const appOeffnen = async id => {
     if (await page.locator('#nav-home').isVisible()) await page.locator('#nav-home').click()
     await page.locator(id).click()
@@ -95,7 +95,7 @@ test('the device asks for a project, runs the terminal and stops or switches its
   await choice.waitFor()
   assert.deepEqual(await named('authorize'), [{ raw: 'fixture-Anna' }])
 
-  // Casing (phase 3): a child of <html> beside the display, dragged as a whole, with only
+  // Casing: a child of <html> beside the display, dragged as a whole, with only
   // minimize and close. The body is the display, so its fixed
   // overlays such as the project choice stay inside the display.
   const casing = page.locator('html > .geraet-gehaeuse')

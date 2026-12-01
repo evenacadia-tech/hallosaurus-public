@@ -2,7 +2,7 @@ import { identity } from './lib/identity.js'
 import { kanal } from './chat/kanaele.js'
 import { messageRow } from './chat/messages.js'
 import { byId, button, coalesceReads, counted, dateTime, element, readRows, rpc, showError } from './lib/workspace.js'
-import { callbackCase, goals, initPresentation, projectRound, renderBriefing, updateProjection } from './rounds/presentation.js'
+import { sampleCase, goals, initPresentation, projectRound, renderBriefing, updateProjection } from './rounds/presentation.js'
 import { initBlindTrials, prepareBlindTrial } from './rounds/blind.js'
 import './styles/rounds.css'
 import { PERSONEN, genitiv } from './lib/personen.js'
@@ -261,14 +261,14 @@ export function initRounds(onProposal) {
   form.elements.goal.addEventListener('change', syncRoundOptions)
   form.elements.mode.addEventListener('change', syncRoundOptions)
   byId('round-use-case').addEventListener('click', () => {
-    form.elements.task.value = callbackCase.task
+    form.elements.task.value = sampleCase.task
     form.elements.goal.value = 'loesung'
-    form.elements.criteria.value = callbackCase.criteria
+    form.elements.criteria.value = sampleCase.criteria
     form.elements.changeProof.checked = true
     form.elements.mode.value = 'erst_allein'
     minimum.value = maximum.value = maximum.min = '2'
-    form.elements.sourceA.value = callbackCase.a
-    form.elements.sourceB.value = callbackCase.b
+    form.elements.sourceA.value = sampleCase.a
+    form.elements.sourceB.value = sampleCase.b
     byId('round-sources').open = true
     syncRoundOptions()
   })

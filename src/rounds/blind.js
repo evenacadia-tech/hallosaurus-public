@@ -138,7 +138,7 @@ function votingForm(probe) {
   for (const letter of ['a','b']) {
     const group = element('fieldset'), yesNo = [['ja','Ja'],['nein','Nein']]
     group.append(element('legend', 'Antwort ' + letter.toUpperCase()), element('p', probe[letter], 'round-answer'))
-    for (const [key, text] of [['fakten','Trifft sie die Fakten?'], ['sprechbar','Eignet sie sich fürs Telefon?']]) {
+    for (const [key, text] of [['fakten','Trifft sie die Fakten?'], ['sprechbar','Ist sie kurz und verständlich?']]) {
       const field = selectField(text, yesNo)
       group.append(field.label)
       fields['p_' + letter + '_' + key] = field.select
@@ -185,7 +185,7 @@ function renderProbe(probe) {
     for (const source of ['solo','duo']) {
       card.append(element('p', (source === 'solo' ? 'Solo' : 'Duo') + ' · ' +
         (vote[source + '_fakten'] ? 'Fakten getroffen' : 'Fakten verfehlt') + ' · ' +
-        (vote[source + '_sprechbar'] ? 'am Telefon geeignet' : 'am Telefon ungeeignet')))
+        (vote[source + '_sprechbar'] ? 'verständlich' : 'schwer verständlich')))
     }
     if (vote.hinweis) card.append(element('p', vote.hinweis))
     host.append(card)

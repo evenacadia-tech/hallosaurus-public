@@ -11,7 +11,7 @@ export const styleDefaults = {
   bgDepth: 30, bgContrast: 100, bgSaturate: 100,
   // FX Intensities
   tempInt: 0, dodgeInt: 0, shadowInt: 0, diffInt: 0, hshiftInt: 0,
-  // 5: Figtree, the typeface of the PDF template (lib/engine.js, fontFams)
+  // 5: Figtree, the typeface of the design template (lib/engine.js, fontFams)
   fontFam: 5, fontSize: 13, fontWeight: 400,
   // Font color
   fontColorMode: 'auto', fontColorContrast: 50,

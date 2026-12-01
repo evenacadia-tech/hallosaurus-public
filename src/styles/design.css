@@ -42,7 +42,7 @@
    key at least 3:1. */
 
 :root {
-  /* Brandung casing (PDF page 2) */
+  /* Brandung casing */
   --farbe-gehaeuse: #10161A;
   --farbe-gehaeuse-flaeche: #566680;
   --farbe-gehaeuse-taste: #566680;
@@ -50,7 +50,7 @@
   --farbe-display-rand: #0A0C0E;
   --farbe-stopp: #8E9CB7;
 
-  /* Brandung dunkel (PDF page 2, left device), the start value */
+  /* Brandung dunkel (dark display), the start value */
   --farbe-display: #10161A;
   --farbe-flaeche: #28313D;
   --farbe-kachel: #354050;
@@ -73,7 +73,7 @@
   --farbe-terminal-cursor: var(--farbe-akzent-text);
 }
 
-/* Brandung hell (PDF page 2, right device) */
+/* Brandung hell (light display) */
 :root[data-modus="hell"] {
   --farbe-display: #DAE1EE;
   --farbe-flaeche: #D1D9E8;
@@ -89,7 +89,7 @@
   --farbe-terminal-auswahl: rgba(142, 156, 183, 0.45);
 }
 
-/* Abendglut casing (PDF page 3) and Abendglut dunkel (left device) */
+/* Abendglut casing and Abendglut dunkel (left device) */
 :root[data-design="abendglut"] {
   --farbe-gehaeuse: #25323E;
   --farbe-gehaeuse-flaeche: #48474C;
@@ -112,7 +112,7 @@
   --farbe-terminal-auswahl: rgba(218, 171, 116, 0.35);
 }
 
-/* Abendglut hell (PDF page 3, right device) */
+/* Abendglut hell (light display) */
 :root[data-design="abendglut"][data-modus="hell"] {
   --farbe-display: #F4E7D6;
   --farbe-flaeche: #E2CEBB;
@@ -128,8 +128,7 @@
   --farbe-terminal-auswahl: rgba(218, 171, 116, 0.45);
 }
 
-/* Spacing, radii, grain and depth, the same in every design (plan, phase 2; design brief,
-   sections 3 and 5). The display stays flat and clear; relief belongs to the casing only.
+/* Spacing, radii, grain and depth, the same in every design. The display stays flat and clear; relief belongs to the casing only.
      --abstand-1 … --abstand-6    4, 8, 12, 16, 24 and 32 pixels
      --rundung-klein, --rundung, --rundung-gross   controls, cards and tiles, sheets
      --rundung-display, --rundung-gehaeuse         glass corner and outer casing corner

@@ -6,7 +6,7 @@ import { launchBrowser } from './support/browser.mjs'
 
 const first = {
   revision: 1, autor: 'Ben', erstellt_am: '2026-11-25T08:00:00Z', stand: 'Erste Fassung',
-  offen: 'Rufnummer?', naechster_schritt: 'Anruf prüfen', zustaendig: 'Ben', belege: [],
+  offen: 'Dateigrenze?', naechster_schritt: 'Export prüfen', zustaendig: 'Ben', belege: [],
 }
 
 test('the workbench imports a plan, reconciles simultaneous handoff edits and opens its evidence', async t => {
@@ -45,7 +45,7 @@ test('the workbench imports a plan, reconciles simultaneous handoff edits and op
     if (name === 'hallo_uebergabe_lesen') data = args.p_kanal === 'projekt-a' ? latest : null
     if (name === 'hallo_arbeit_belege') data = [{ id: 27, titel: 'Ben', auszug: 'Vergleichsfassung der Gesprächsnotiz' }]
     if (name === 'hallo_arbeit_beleg_lesen') data = {
-      kind: 'message', id: 27, titel: 'Ben', text: 'Rufnummer steht in Zeile 4.', zeit: first.erstellt_am,
+      kind: 'message', id: 27, titel: 'Ben', text: 'Die Dateigrenze steht in Zeile 4.', zeit: first.erstellt_am,
     }
     if (name === 'hallo_uebergabe_speichern') {
       if (args.p_revision === 1) {
@@ -80,33 +80,33 @@ test('the workbench imports a plan, reconciles simultaneous handoff edits and op
 
   await signIn('invented-anna-key')
   await dialog.getByRole('button', { name: 'Plan einstellen' }).click()
-  await dialog.locator('input[type=file]').setInputFiles({ name: 'Rückruf.md', mimeType: 'text/markdown', buffer: Buffer.from('Rückrufwunsch speichern') })
-  await dialog.getByLabel('Schnittstelle').fill('Rufnummer und Wunschzeit')
-  await dialog.getByLabel('Abnahme').fill('Ein gespeicherter Rückruf')
+  await dialog.locator('input[type=file]').setInputFiles({ name: 'Export.md', mimeType: 'text/markdown', buffer: Buffer.from('Anhänge exportieren') })
+  await dialog.getByLabel('Schnittstelle').fill('Dateiliste und Grenze')
+  await dialog.getByLabel('Abnahme').fill('Ein vollständiger Export')
   await dialog.getByLabel('Beginn der Arbeit').selectOption('nein')
   await dialog.getByRole('button', { name: 'Plan für beide einstellen' }).click()
-  await dialog.getByRole('heading', { name: 'Rückruf', exact: true }).waitFor()
+  await dialog.getByRole('heading', { name: 'Export', exact: true }).waitFor()
   const create = requests.find(([name]) => name === 'hallo_arbeit_anlegen')[1]
-  assert.deepEqual([create.p_plantext, create.p_startfreigabe, create.p_pushfreigabe], ['Rückrufwunsch speichern',false,true])
+  assert.deepEqual([create.p_plantext, create.p_startfreigabe, create.p_pushfreigabe], ['Anhänge exportieren',false,true])
   assert.equal(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth), true)
 
   await dialog.getByRole('button', { name: 'Übergabe', exact: true }).click()
   await dialog.getByRole('button', { name: 'Übergabe bearbeiten' }).click()
-  await dialog.getByLabel('Stand', { exact: true }).fill('Annas Entwurf für den Anruf')
+  await dialog.getByLabel('Stand', { exact: true }).fill('Annas Entwurf für den Export')
   await dialog.getByText('Beleg aus dem Kanal auswählen').click()
   await dialog.getByRole('button', { name: 'Belege suchen' }).click()
   await dialog.getByRole('button', { name: /Nachricht #27.*Vergleichsfassung/ }).click()
   await dialog.getByRole('button', { name: 'Übergabe speichern' }).click()
   await dialog.getByText('Bens Ergänzung während der Bearbeitung').waitFor()
-  assert.equal(await dialog.getByLabel('Stand', { exact: true }).inputValue(), 'Annas Entwurf für den Anruf')
+  assert.equal(await dialog.getByLabel('Stand', { exact: true }).inputValue(), 'Annas Entwurf für den Export')
   await dialog.getByRole('button', { name: 'Mit Fassung 2 abgeglichen' }).click()
-  await dialog.getByLabel('Stand', { exact: true }).fill('Gemeinsam abgeglichener Anruf')
+  await dialog.getByLabel('Stand', { exact: true }).fill('Gemeinsam abgeglichener Export')
   await dialog.getByRole('button', { name: 'Übergabe speichern' }).click()
-  await dialog.getByText('Gemeinsam abgeglichener Anruf').waitFor()
+  await dialog.getByText('Gemeinsam abgeglichener Export').waitFor()
   assert.equal(latest.revision, 3)
   assert.deepEqual(latest.belege, [{ kind: 'message', id: 27 }])
   await dialog.getByRole('button', { name: 'Nachricht #27', exact: true }).click()
-  await dialog.getByText('Rufnummer steht in Zeile 4.').waitFor()
+  await dialog.getByText('Die Dateigrenze steht in Zeile 4.').waitFor()
 
   await page.keyboard.press('Escape')
   // The project row sits above the project apps, not on the home menu.
@@ -116,6 +116,6 @@ test('the workbench imports a plan, reconciles simultaneous handoff edits and op
   await page.locator('#nav-work').click()
   await dialog.getByRole('button', { name: 'Übergabe', exact: true }).click()
   await dialog.getByText('Noch kein Arbeitsstand.').waitFor()
-  assert.equal(await dialog.getByText('Gemeinsam abgeglichener Anruf').count(), 0)
+  assert.equal(await dialog.getByText('Gemeinsam abgeglichener Export').count(), 0)
   assert.deepEqual(errors, [])
 })

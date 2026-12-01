@@ -18,7 +18,7 @@ export async function clickStop(cacheDir, launch, submit, waitForHint) {
     await page.addInitScript(launch=>{
       class Channel {}
       window.__TAURI__={window:{getCurrentWindow:()=>({})},core:{Channel,async invoke(cmd,args){
-        if(cmd==='suggestions')return [{folderId:'lb',projekt:'projekt-a',pfad:'C:/fixture/projekt-a'}]
+        if(cmd==='suggestions')return [{folderId:'a',projekt:'projekt-a',pfad:'C:/fixture/projekt-a'}]
         if(cmd==='authorize')return {name:'Anna',demo:false}
         if(cmd==='attach'){window.receiveStatus=data=>args.status.onmessage(data);return launch}
         if(cmd==='stop')return window.stopNative(args)
@@ -35,8 +35,10 @@ export async function clickStop(cacheDir, launch, submit, waitForHint) {
     await page.locator('#identity-form button').click()
     await page.getByRole('dialog',{name:'Welches Projekt?'}).getByRole('button',{name:/Projekt A/}).click()
     await page.locator('#terminal-view .xterm').waitFor()
+    // The terminal can show before the page has attached to the launch.
+    await page.waitForFunction(()=>typeof window.receiveStatus==='function')
     await page.evaluate(launch=>window.receiveStatus({...launch,zustand:'arbeitet',projekt:'projekt-a'}),launch)
-    // With the home menu (phase 4) the icons sit only there; the home bar leads back first.
+    // With the home menu the icons sit only there; the home bar leads back first.
     if(await page.locator('#nav-home').isVisible())await page.locator('#nav-home').click()
     await page.locator('#nav-chat').click()
     await page.locator('.kanal[data-kanal=projekt-b]').click()

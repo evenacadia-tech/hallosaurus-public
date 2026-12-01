@@ -4,11 +4,10 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 import { launchBrowser } from './support/browser.mjs'
 
-// English words that must not appear as interface text (plan, phase 4: "In Hallosaurus erscheint
-// kein englischer Bedientext"). Product names such as Poppins, Inter or Segoe UI are fine.
+// English words that must not appear as interface text. Product names such as Poppins, Inter or Segoe UI are fine.
 const ENGLISH = /\b(send|message|today|yesterday|typing|loading|save|saved|enter|paste|unknown|channels?|attach|style editor|launch|workspace map|debate|extensions|cheat sheet|darkness|warmth|glow|colou?r|saturation|surface|glass|edge|shape|depth|shadow|blur|fine tune|typography|size|width|height|header|footer|sidebar|panels|mood|custom|contrast|void|ember|forest|dusk|vapor|stone|light|regular|medium|bold|cards|buttons|inputs|bubbles|master|close)\b/i
 
-// The first five stand where the PDF template has them, then the four the plan adds.
+// The first five stand where the design template has them, then four more.
 const APPS = [
   ['nav-chat', 'Chat'], ['nav-rounds', 'Denkrunde'], ['nav-work', 'Partnerarbeit'],
   ['nav-handoff', 'Übergabe'], ['nav-writing', 'Stil-Sammlung'], ['nav-tresor', 'Tresor'],
@@ -58,7 +57,7 @@ test('the home menu opens every app, returns to its icon and switches designs by
   assert.equal(columns, 3)
   await page.getByText('Beide Displaymodi vergleichen').waitFor()
   assert.equal(await page.locator('#widget-eigener-name').textContent(), 'Bens Claude')
-  // As in the PDF: right after the status bar come logo and title, no project row; the chip
+  // As in the design template: right after the status bar come logo and title, no project row; the chip
   // names the shown project until a Claude reports.
   assert.equal(await page.locator('#kanaele').isVisible(), false)
   assert.equal(await page.locator('#status-claude').textContent(), 'Projekt A')
@@ -140,7 +139,7 @@ test('the home menu opens every app, returns to its icon and switches designs by
   await home.waitFor()
   assert.equal(await page.locator('#nav-editor').evaluate(node => node === document.activeElement), true)
 
-  // A half-typed terminal entry survives app switches (Anna's terminal lives in #terminal-view).
+  // A half-typed terminal entry survives app switches (the terminal lives in #terminal-view).
   await page.locator('#terminal-view').evaluate(view => {
     const input = document.createElement('textarea')
     input.id = 'probe-eingabe'

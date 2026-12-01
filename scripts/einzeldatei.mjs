@@ -1,11 +1,11 @@
 // Builds the chat page and the style editor as self-contained HTML files (JS and CSS
 // inlined) that open straight from disk, without a server:
 // dist-einzeln/hallosaurus.html and dist-einzeln/hallosaurus-editor.html.
-// The chat page opens the editor as a sibling file (src/main.js), so both belong in
-// the same folder.
+// The chat page carries the style editor inside its display; hallosaurus-editor.html is
+// the same editor as a page of its own and is optional.
 // Usage: npm run build:einzeln [-- <target file for the chat page>]
 import { build, loadEnv } from 'vite'
-import { readFileSync, readdirSync, writeFileSync, copyFileSync, rmSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync, copyFileSync, rmSync, mkdirSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { devTalkMigration, editorialApiMigration, eveningReviewMigration, sharedStyleMigration } from './schema.mjs'
@@ -71,6 +71,7 @@ writeFileSync(join(out,'hallosaurus-stil-beide.sql'), sharedStyleMigration())
 if (process.argv[2]) {
   const target = resolve(process.argv[2])
   const editorTarget = join(dirname(target), 'hallosaurus-editor.html')
+  mkdirSync(dirname(target), { recursive: true })
   copyFileSync(chat, target)
   copyFileSync(editor, editorTarget)
   console.log(`copied to ${target} and ${editorTarget}`)

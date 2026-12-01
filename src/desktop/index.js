@@ -20,8 +20,7 @@ function element(tag, klasse, text) {
   return node
 }
 
-// The own Claude inside the device: project choice, terminal and stop key (plan, steps 1, 2
-// and 4). The shell learns about it only through src/lib/geraet.js.
+// The own Claude inside the device: project choice, terminal and stop key. The shell learns about it only through src/lib/geraet.js.
 export function geraetStarten({ status, stopp }) {
   const view = document.getElementById('terminal-view')
   const kopf = element('div', 'geraet-terminal-kopf')

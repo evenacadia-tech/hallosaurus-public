@@ -1,7 +1,7 @@
 // Seam between the chat shell and the desktop device.
 // The shell (main.js, index.html, menu, apps, styles) and the device (desktop.js, src/desktop/,
-// src-tauri/) talk only through these events. Change an event name or a field only after both
-// build sides agreed on it.
+// src-tauri/) talk only through these events. Change an event name or a field on both sides
+// at once.
 //
 // Shell → device
 //   'angemeldet'  { name, demo }        identity confirmed; demo is true for the demo key '123'

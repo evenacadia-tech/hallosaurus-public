@@ -7,7 +7,7 @@ import { sharedStyleMigration } from '../scripts/schema.mjs'
 
 const legacy = { accentHue: 200, accentSat: 62, accentLight: 70, fontSize: 13 }
 
-// Plan, phase 2: a slider move on one device leaves the other untouched; only "Für beide
+// A slider move on one device leaves the other untouched; only "Für beide
 // übernehmen" with a personal key reaches the other person; the old shared style stays openable.
 test('the style stays personal until someone shares it for both', async t => {
   assert.match(sharedStyleMigration(), /hallo_aussehen_uebernehmen/)
@@ -86,7 +86,7 @@ test('the style stays personal until someone shares it for both', async t => {
   assert.equal(args.p_stil.fontSize, 15)
   assert.equal(await editor.evaluate(() => localStorage.getItem('hallosaurus_stil_beide_revision')), '1')
 
-  // Anna's device adopts the shared style once and keeps his own afterwards.
+  // The first device adopts the shared style once and keeps its own afterwards.
   const anna = await device('Anna')
   const chat = await anna.newPage()
   await chat.goto(base)

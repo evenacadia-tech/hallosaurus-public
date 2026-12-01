@@ -49,22 +49,12 @@ new MutationObserver(() => applyStyle(state.getAll()))
 // (lib/state.js, sql/style-shared.sql). A slider move stays on this device.
 const loadGlobalStyle = () => loadSharedStyle(state)
 
-// Opened from disk (single-file build, scripts/einzeldatei.mjs) or in the Windows app: hide the
-// buttons for local developer tools in the settings app
-const desktop = initDesktop()
-const fromDisk = location.protocol === 'file:'
-if (fromDisk || desktop) {
-  for (const id of ['nav-compositor', 'nav-map', 'nav-debate', 'nav-extensions', 'nav-cheatsheet']) {
-    const btn = document.getElementById(id)
-    if (btn) btn.style.display = 'none'
-  }
-  document.getElementById('werkzeuge').hidden = true
-}
+// In the Windows app the page becomes the display of the device casing (src/desktop.js).
+initDesktop()
 
 // Identity: personal key → name from the database (one of PERSONEN in lib/personen.js)
-// Pages opened from disk share one localStorage in Chrome, whatever their folder. Another
-// app opened from disk could use the generic slot 'bs_key', so the key lives in a slot of its
-// own. 'bs_key' is read only as a fallback, to carry over keys saved by older builds.
+// Pages opened from disk share one localStorage in Chrome, whatever their folder, so the key
+// lives in a slot named after the app.
 const KEY_SLOT = 'hallosaurus_key'
 let myName = null
 let otherName = ''
@@ -131,7 +121,7 @@ document.getElementById('identity-form')?.addEventListener('submit', e => {
   tryKey(document.getElementById('identity-key').value.trim(), true)
 })
 
-// Home menu and apps (plan, phase 4): the display opens on the home menu, every app fills the
+// Home menu and apps: the display opens on the home menu, every app fills the
 // display, and the home bar leads back to the icon the app came from.
 const VIEWS = ['home', 'chat', 'tresor', 'rounds', 'writing', 'terminal', 'editor', 'settings', 'work']
 const views = Object.fromEntries(VIEWS.map(name => [name, document.getElementById(name + '-view')]))
@@ -228,39 +218,6 @@ function editorOeffnen() {
     state, schluessel: () => identity.key, schliessen: () => showView('home'),
   })
 }
-
-document.getElementById('nav-compositor')?.addEventListener('click', () => {
-  const btn = document.getElementById('nav-compositor')
-  btn?.classList.add('launching')
-  fetch('http://localhost:8765/api/launch-compositor', { method: 'POST' })
-    .then(r => r.json())
-    .then(() => { btn?.classList.remove('launching') })
-    .catch(() => {
-      btn?.classList.remove('launching')
-      // localhost not reachable (Vercel-hosted or server down) — no-op
-    })
-})
-
-document.getElementById('nav-map')?.addEventListener('click', () => {
-  window.open('http://localhost:8765/claude-workspace-map/', 'workspace-map', 'width=1440,height=920,noopener')
-})
-
-document.getElementById('nav-debate')?.addEventListener('click', () => {
-  window.open('http://localhost:8766', 'debate-tool', 'width=1000,height=800,noopener')
-})
-
-document.getElementById('nav-extensions')?.addEventListener('click', () => {
-  window.open('http://localhost:8765/extension-manager/', 'extension-manager', 'width=1100,height=800,noopener')
-})
-
-document.getElementById('nav-cheatsheet')?.addEventListener('click', () => {
-  const btn = document.getElementById('nav-cheatsheet')
-  btn?.classList.add('launching')
-  fetch('http://localhost:8765/api/launch-cheatsheet', { method: 'POST' })
-    .then(r => r.json())
-    .then(() => { btn?.classList.remove('launching') })
-    .catch(() => { btn?.classList.remove('launching') })
-})
 
 // Send message
 initUpload()
@@ -434,4 +391,4 @@ async function init() {
   watchSharedStyle(state)
 }
 
-tryKey(localStorage.getItem(KEY_SLOT) || localStorage.getItem('bs_key'), false)
+tryKey(localStorage.getItem(KEY_SLOT), false)

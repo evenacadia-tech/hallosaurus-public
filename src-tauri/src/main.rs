@@ -9,7 +9,7 @@ mod shape;
 use std::sync::Arc;
 use tauri::{plugin::Plugin, webview::NewWindowResponse, Manager, WebviewWindowBuilder};
 
-/// The device keeps the proportions of the PDF template. On a small or scaled screen it shrinks
+/// The device keeps the proportions of the design template. On a small or scaled screen it shrinks
 /// as a whole to fit the work area instead of being cut off at the bottom.
 fn device_size(app: &tauri::App, width: f64, height: f64) -> (f64, f64) {
     const GUTTERS: f64 = 10.0; // both side-key gutters, --geraet-seite in desktop.css

@@ -1,4 +1,4 @@
-// Home menu of the device display (plan, phase 4): status bar, widgets, settings, 
+// Home menu of the device display: status bar, widgets, settings
 // and the zoom between an icon and its app. main.js decides which view is shown.
 import { beobachten } from './lib/geraet.js'
 import { genitiv } from './lib/personen.js'
@@ -13,7 +13,7 @@ const ZUSTAENDE = {
   aus: 'aus', startet: 'startet', bereit: 'bereit', arbeitet: 'arbeitet',
   wartet: 'wartet auf Freigabe', unterbrechung: 'Stopp angefordert',
 }
-// The status widget shows the activity below the name, as in the PDF ("Sichtet Mockups").
+// The status widget shows the activity below the name, as in the design template ("Sichtet Mockups").
 const TAETIGKEIT = {
   aus: () => 'Aus', startet: ort => `Startet in ${ort}`, bereit: ort => `Bereit in ${ort}`,
   arbeitet: ort => `Arbeitet in ${ort}`, wartet: () => 'Wartet auf Freigabe', unterbrechung: () => 'Stopp angefordert',
@@ -41,7 +41,7 @@ export function namenZeigen(meinName, andererName) {
   byId('widget-anderer-name').textContent = `${genitiv(andererName)} Claude`
 }
 
-// The chip on the right of the status bar (PDF page 2): the shown project, and once the own
+// The chip on the right of the status bar: the shown project, and once the own
 // Claude reports through the seam (lib/geraet.js) its project and state. A pending permission
 // lights up the chip and the terminal icon; a click opens the terminal, before that the chat.
 let claudeMeldet = false
@@ -72,7 +72,7 @@ export function projektZeigen() {
 let entscheidungOeffnen = () => {}
 let entscheidungId = null
 
-// The decision text itself opens the Tresor entry (the PDF shows no extra link).
+// The decision text itself opens the Tresor entry (the design template shows no extra link).
 export function initEntscheidung(oeffnen) {
   entscheidungOeffnen = oeffnen
   byId('widget-entscheidung-text').addEventListener('click', () => { if (entscheidungId != null) entscheidungOeffnen(entscheidungId) })

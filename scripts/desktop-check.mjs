@@ -37,7 +37,7 @@ async function checkDeviceAfterRejectedLogin(page) {
   const message = terminal.locator('.geraet-terminal-kopf').getByText('Die Identität konnte nicht geprüft werden.', { exact: true })
   await message.waitFor({ state: 'attached' })
   assert.equal(await page.getByRole('dialog', { name: 'Welches Projekt?', includeHidden: true }).count(), 0)
-  // Hallosaurus opens on the home menu (phase 4) where it exists, otherwise on the chat.
+  // Hallosaurus opens on the home menu where it exists, otherwise on the chat.
   const startView = await page.locator('#home-view').count() ? '#home-view' : '#chat-view'
   assert.equal(await page.locator(startView).isVisible(), true)
   assert.equal(await status.textContent(), 'Kein Projekt')
@@ -55,7 +55,7 @@ async function checkTalkViews(page) {
   await page.locator('#round-rehearse').click()
   const stage = page.locator('#round-stage')
   for (let slide = 0; slide < 4; slide++) await stage.locator('#stage-next').click()
-  await stage.getByText('Zwei Fragen ans Publikum', { exact: true }).waitFor()
+  await stage.getByText('Zwei Prüffragen', { exact: true }).waitFor()
   await stage.getByRole('button', { name: 'Schließen' }).click()
   await appOeffnen(page, '#nav-work')
   const work = page.locator('#work-view')
@@ -274,7 +274,7 @@ try {
     page.evaluate(() => window.alert('Hallosaurus-Fenstertest')),
   ])
   assert.equal(message, 'Hallosaurus-Fenstertest')
-  assert.equal(await page.evaluate(() => !localStorage.getItem('hallosaurus_key') && !localStorage.getItem('bs_key')), true)
+  assert.equal(await page.evaluate(() => !localStorage.getItem('hallosaurus_key')), true)
   const readsChat = request => new URL(request.url()).pathname.endsWith('/rpc/hallo_lesen')
   const firstRead = page.waitForRequest(readsChat)
   await page.locator('#identity-key').fill(probeKey)
@@ -307,13 +307,13 @@ try {
   await minimize.focus()
   assert.equal(await minimize.evaluate(key => key === document.activeElement), true, 'Die Fensterknöpfe sind per Tastatur erreichbar.')
 
-  // The style editor opens inside the display (plan, phase 4); there is no second window.
+  // The style editor opens inside the display; there is no second window.
   await appOeffnen(page, '#nav-editor')
   await page.locator('#editor-view').waitFor()
   await setTimeout(500)
   assert.equal(context.pages().length, 1, 'Der Stil-Editor öffnet kein zweites Fenster.')
   await page.locator('#nav-home').click()
-  console.log('Anmeldung, transparente Ecke, stummer Audiotest, Desktop-Hinweis, kein Maximieren, Stil-Editor im Display, Publikumsfragen, Werkzeuganfragen und Deutschlehrer-Formular sind in WebView2 geprüft.')
+  console.log('Anmeldung, transparente Ecke, stummer Audiotest, Desktop-Hinweis, kein Maximieren, Stil-Editor im Display, Prüffragen, Werkzeuganfragen und Deutschlehrer-Formular sind in WebView2 geprüft.')
   await closeWindow(current)
   current = null
 

@@ -91,7 +91,7 @@ alter function public.hallo_denkrunde_abschliessen(text,bigint,text,text,text,te
 revoke all on function public.hallo_denkrunde_abschluss_basis(text,bigint,text,text,text,text[],text) from public, anon, authenticated;
 
 create function public.hallo_denkrunde_abschliessen(p_schluessel text, p_denkrunde bigint, p_art text, p_titel text,
-  p_text text, p_betrifft text[], p_kanal text default 'projekt-a', p_ergebnis jsonb default null)
+  p_text text, p_betrifft text[], p_kanal text default (public.hallo_kanaele())[1], p_ergebnis jsonb default null)
 returns public.tresor
 language plpgsql volatile security definer set search_path = ''
 as $$
