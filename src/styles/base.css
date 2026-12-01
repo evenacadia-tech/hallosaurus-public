@@ -1,0 +1,82 @@
+/* Local WOFF2 faces load when the selected font and weight are used.
+   Inter 4.1 comes from rsms/inter's v4.1 web release. This upright Latin subset keeps
+   weights 300–800 at its text optical size. Figtree and Poppins are Google Fonts' Latin
+   web builds. All three families' notices and license are in assets/fonts/OFL.txt. */
+@font-face {
+  font-family: 'Inter'; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url('../assets/fonts/Inter-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Figtree'; font-style: normal; font-weight: 300 800; font-display: swap;
+  src: url('../assets/fonts/Figtree-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins'; font-style: normal; font-weight: 300; font-display: swap;
+  src: url('../assets/fonts/Poppins-300-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url('../assets/fonts/Poppins-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins'; font-style: normal; font-weight: 500; font-display: swap;
+  src: url('../assets/fonts/Poppins-500-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins'; font-style: normal; font-weight: 600; font-display: swap;
+  src: url('../assets/fonts/Poppins-600-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url('../assets/fonts/Poppins-700-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Poppins'; font-style: normal; font-weight: 800; font-display: swap;
+  src: url('../assets/fonts/Poppins-800-latin.woff2') format('woff2');
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #ccc;
+  --bg-rgb: 204,204,204;
+  --bg-alpha: 0.88;
+  --surface: #f5f5f5;
+  --surface-rgb: 245,245,245;
+  --surface-alpha: 0.92;
+  --ink: #000;
+  --ink-dim: #666;
+  --ink-muted: #aaa;
+  --white: #fff;
+  --border: rgba(0,0,0,0.08);
+  --radius: 12px;
+  --radius-sm: 6px;
+  --active-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  --person-a: #a07840;
+  --person-a-bg: rgba(160,120,64,0.06);
+  --person-a-border: rgba(160,120,64,0.25);
+  --person-b: #4870a0;
+  --person-b-bg: rgba(72,112,160,0.06);
+  --person-b-border: rgba(72,112,160,0.25);
+  --online: #3c7a4c;
+  --error: #b83c3c;
+}
+
+html { height: 100%; }
+body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: transparent;
+  color: var(--ink);
+  height: 100%;
+  display: flex;
+  overflow: hidden;
+  padding: 0;
+  gap: 0;
+  position: relative;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar { width: var(--scrollbar-width, 5px); }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--scrollbar-color, rgba(128,128,128,0.3)); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { opacity: 0.8; }

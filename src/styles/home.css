@@ -1,0 +1,213 @@
+/* Home menu and app frame inside the display (plan, phase 4; design brief, section 6). Colours,
+   radii and spacing come from design.css. The display stays flat and clear. */
+
+body.neu-theme {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "status" "main" "home";
+}
+body.neu-theme > .statusleiste { grid-area: status; }
+body.neu-theme > .main { grid-area: main; min-height: 0; }
+body.neu-theme > .home-leiste { grid-area: home; }
+
+/* --- Status bar (PDF page 2, scaled to the 368 px display): tight under the display edge,
+   the other person on the left, the chip on the right, a fine inset line below --- */
+.statusleiste {
+  position: relative; z-index: 12;
+  display: flex; align-items: center; gap: var(--abstand-2);
+  height: 56px; padding: 0 20px 14px; align-content: end;
+  background: var(--farbe-display); color: var(--farbe-text);
+  font: 400 11.5px/1.2 var(--font-family, 'Inter'), sans-serif;
+}
+.statusleiste::after {
+  content: ''; position: absolute; left: 20px; right: 20px; bottom: 0; height: 1px;
+  background: var(--farbe-linie);
+}
+.statusleiste > * { align-self: end; }
+.status-anwesenheit { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; height: 23px; }
+.status-anwesenheit .presence-dot { margin-right: 3px; }
+.statusleiste .presence-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--farbe-linie); }
+.statusleiste .presence-dot.online { background: var(--farbe-punkt); }
+.neu-theme .statusleiste .presence-name {
+  color: var(--farbe-text); font-weight: 500; font-size: 11.5px; letter-spacing: 0; text-transform: none; text-shadow: none;
+}
+.neu-theme .statusleiste .presence-status {
+  padding: 0; background: none; box-shadow: none; opacity: 1; letter-spacing: 0; text-transform: none;
+  font-size: 11.5px; color: var(--farbe-text) !important;
+}
+.status-claude {
+  min-width: 0; max-width: 62%; height: 23px; margin-left: auto;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 0 10px; border: 1px solid var(--farbe-linie); border-radius: 6px;
+  background: transparent; color: var(--farbe-text-leise); font: inherit; cursor: pointer;
+  overflow: hidden; white-space: nowrap;
+}
+.status-claude span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.status-claude-punkt { display: none; width: 6px; height: 6px; border-radius: 50%; background: var(--farbe-punkt); flex-shrink: 0; }
+.status-claude.wartet { background: var(--farbe-hinweis); color: var(--farbe-auf-hinweis); border-color: transparent; }
+.status-claude.wartet .status-claude-punkt { display: block; background: var(--farbe-auf-hinweis); }
+.status-claude:hover:not(.wartet) { background: var(--farbe-kachel); color: var(--farbe-text); }
+
+/* The active app owns the shared project switch directly below its title. */
+.neu-theme .kanaele { width: auto; padding: 3px 16px 9px; background: var(--farbe-display); border: 0; box-shadow: none; }
+.neu-theme .kanaele[hidden], .kanaele-titel { display: none; }
+.neu-theme .kanaele .kanal { gap: 6px; justify-content: center; }
+.neu-theme .kanal-name { flex: initial; }
+
+/* --- Views: the home menu and every app fill the display --- */
+.neu-theme > .main { background: var(--farbe-display); box-shadow: none; }
+.view.schliesst { z-index: 5; pointer-events: none; }
+.view.home {
+  overflow-y: auto;
+  padding: 39px max(20px, calc((100% - 440px) / 2)) var(--abstand-4);
+  gap: 0;
+  color: var(--farbe-text);
+}
+.home-titel {
+  display: flex; align-items: center; gap: 11px;
+  margin: 0 0 35px;
+  font-size: 31px; line-height: 35px; font-weight: 700; letter-spacing: -0.045em; color: var(--farbe-text);
+}
+/* The dino from the PDF, a line whose back turns into a speech bubble; its colour is the dot
+   tone of each design, as in the template. */
+.home-logo {
+  width: 45px; height: 35px; flex-shrink: 0; background: var(--farbe-punkt);
+  -webkit-mask: url('../assets/dino-logo.png') center / 100% 100% no-repeat;
+  mask: url('../assets/dino-logo.png') center / 100% 100% no-repeat;
+}
+
+.widgets { display: grid; gap: 12px; }
+.widget {
+  padding: 16px 17px 15px;
+  border: 1px solid var(--farbe-linie); border-radius: var(--rundung);
+  background: var(--farbe-flaeche); box-shadow: var(--tiefe-karte);
+}
+.widget h2 {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 14px; font-size: 13.9px; line-height: 17px; font-weight: 600; color: var(--farbe-text);
+}
+.widget h2 svg { width: 15px; height: 15px; color: var(--farbe-text-leise); flex-shrink: 0; }
+.widget-zeile {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "wer online" "was was";
+  column-gap: var(--abstand-3); row-gap: 3px; padding: 0 0 12px;
+}
+.widget-zeile + .widget-zeile { border-top: 1px solid var(--farbe-linie); padding: 10px 0 0; }
+.widget-wer { grid-area: wer; font-size: 13.4px; font-weight: 500; }
+.widget-online { grid-area: online; font-size: 11px; color: var(--farbe-text-leise); align-self: center; }
+.widget-was { grid-area: was; font-size: 11.5px; color: var(--farbe-text-leise); }
+.widget-was[hidden] { display: none; }
+.widget-text {
+  display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; text-align: left;
+  font: 400 14.4px/19.8px var(--font-family, 'Inter'), sans-serif; color: var(--farbe-text); overflow-wrap: anywhere;
+}
+button.widget-text:enabled { cursor: pointer; }
+button.widget-text:enabled:hover { text-decoration: underline; }
+button.widget-text:disabled { color: var(--farbe-text-leise); }
+
+/* --- Nine app icons in a 3×3 grid (PDF: 56 px tiles, 109 px columns, 101 px rows) --- */
+.app-raster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 23px 0; margin-top: 35px; }
+.app-icon {
+  display: flex; flex-direction: column; align-items: center; gap: 9px;
+  padding: 0; border: 0; border-radius: var(--rundung); background: none;
+  color: var(--farbe-text); font: 500 11.5px/14px var(--font-family, 'Inter'), sans-serif; cursor: pointer;
+}
+.app-kachel {
+  position: relative; width: 56px; height: 56px; display: grid; place-items: center;
+  border: 1px solid var(--farbe-linie); border-radius: 14px;
+  background: var(--farbe-kachel); color: var(--farbe-text);
+  transition: transform var(--dauer-kurz) var(--kurve);
+}
+.app-kachel svg { width: 26px; height: 26px; stroke-width: 1.5; }
+/* The five symbols of the PDF template, coloured like the other icons */
+.app-glyph {
+  width: 26px; height: 26px; background: currentColor;
+  -webkit-mask: var(--glyph) center / contain no-repeat; mask: var(--glyph) center / contain no-repeat;
+}
+.app-glyph[data-glyph="chat"] { --glyph: url('../assets/icon-chat.png'); }
+.app-glyph[data-glyph="denkrunde"] { --glyph: url('../assets/icon-denkrunde.png'); }
+.app-glyph[data-glyph="partnerarbeit"] { --glyph: url('../assets/icon-partnerarbeit.png'); }
+.app-glyph[data-glyph="uebergabe"] { --glyph: url('../assets/icon-uebergabe.png'); }
+.app-glyph[data-glyph="stil-sammlung"] { --glyph: url('../assets/icon-stil-sammlung.png'); }
+.app-icon:hover .app-kachel { transform: translateY(-1px); }
+.app-icon:active .app-kachel { transform: scale(0.95); }
+.app-icon:focus-visible { outline: none; }
+.app-icon:focus-visible .app-kachel { outline: 2px solid var(--farbe-fokus); outline-offset: 3px; }
+.app-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Badges: an accent dot on the tile's corner (PDF, "Stil-Badge"); counts stay for screen readers */
+.app-kachel .badge, .app-kachel #vault-badge, .app-kachel #writing-count {
+  position: absolute; top: -2px; right: -2px; box-sizing: border-box;
+  width: 12px; height: 12px; min-width: 0; padding: 0; border-radius: 50%; overflow: hidden;
+  background: var(--farbe-punkt); border: 2px solid var(--farbe-display);
+  font-size: 0; color: transparent;
+}
+.app-kachel .badge { display: none; }
+.app-kachel .badge.on { display: block; }
+#terminal-badge.on { background: var(--farbe-hinweis); }
+
+/* --- Home bar: the PDF's line, clear of the lowest 10 px and the round corners --- */
+.home-leiste {
+  display: flex; justify-content: center; padding: 0 0 10px;
+  background: var(--farbe-display);
+}
+.home-knopf {
+  width: 140px; height: 14px; display: grid; place-items: center;
+  border: 0; border-radius: 7px; background: transparent; cursor: pointer;
+}
+.home-knopf span { width: 102px; height: 3px; border-radius: 2px; background: var(--farbe-text); opacity: .48; }
+.home-knopf:hover span { opacity: .8; }
+.status-claude:focus-visible, .home-knopf:focus-visible, button.widget-text:focus-visible {
+  outline: 2px solid var(--farbe-fokus); outline-offset: 2px;
+}
+
+/* --- Settings --- */
+.einstellung { margin: 0 0 var(--abstand-5); padding: 0; border: 0; display: grid; gap: var(--abstand-2); }
+.workspace-detail + .einstellung { margin-top: var(--abstand-5); }
+.einstellung legend, .einstellung h2 { margin-bottom: var(--abstand-2); padding: 0; font-size: 15px; font-weight: 700; }
+.workspace .design-karte, .workspace .modus-karte {
+  display: flex; align-items: center; gap: var(--abstand-3);
+  padding: var(--abstand-3); border: 1px solid var(--farbe-linie); border-radius: var(--rundung);
+  background: var(--farbe-flaeche); cursor: pointer;
+}
+#settings-view .einstellung input[type=radio] {
+  appearance: none; padding: 0; margin: 0; flex: none; width: 18px; height: 18px; border-radius: 50%;
+  border: 1.5px solid var(--farbe-text-leise); background: var(--farbe-display); cursor: pointer;
+}
+#settings-view .einstellung input:checked { background: radial-gradient(circle, var(--farbe-akzent-text) 0 4px, var(--farbe-display) 5px); }
+#settings-view .einstellung input:focus-visible { outline: none; }
+.einstellung label:has(input:checked) { border-color: var(--farbe-akzent-text); }
+.einstellung label:has(input:focus-visible) { outline: 2px solid var(--farbe-fokus); outline-offset: 0; }
+@media (forced-colors: active) {
+  #settings-view .einstellung input[type=radio] { appearance: auto; }
+}
+.design-text { display: grid; gap: 2px; font-size: 13px; }
+.design-text span { color: var(--farbe-text-leise); }
+/* A small picture of each design: casing with its closing edge, dark and light display. These are
+   fixed previews of the other design too, so they carry their own PDF values. */
+.design-muster {
+  width: 46px; height: 46px; flex-shrink: 0; padding: 5px 5px 9px; border-radius: 10px;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0;
+}
+.design-muster span { grid-column: 1 / -1; border-radius: 5px; }
+.design-muster[data-muster="brandung"] { background: linear-gradient(#10161A 80%, #B4C0D5 80%); }
+.design-muster[data-muster="brandung"] span { background: linear-gradient(90deg, #10161A 50%, #DAE1EE 50%); box-shadow: inset 0 0 0 1px #566680; }
+.design-muster[data-muster="abendglut"] { background: linear-gradient(#25323E 80%, #AA8064 80%); }
+.design-muster[data-muster="abendglut"] span { background: linear-gradient(90deg, #25323E 50%, #F4E7D6 50%); box-shadow: inset 0 0 0 1px #725E59; }
+#werkzeuge[hidden] { display: none; }
+
+/* --- Style editor inside the display --- */
+#editor-view { background: var(--farbe-display); }
+.editor-flaeche { flex: 1; min-height: 0; overflow-y: auto; }
+#editor-view #editor-app { font-size: 12px; }
+#editor-view #editor-close { display: none; }
+#editor-view #ed-footer { position: sticky; bottom: 0; z-index: 3; background: var(--farbe-display); }
+#settings-view .workspace-heading { box-shadow: none; }
+#werkzeuge h2 { margin-bottom: var(--abstand-2); }
+
+/* --- Terminal hint in the web version and the standalone files --- */
+.terminal-hinweis { margin: auto; max-width: 30ch; padding: var(--abstand-5); text-align: center; font-size: 14px; line-height: 1.5; color: var(--farbe-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .app-kachel { transition: none; }
+}

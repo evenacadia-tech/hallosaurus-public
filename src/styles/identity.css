@@ -1,0 +1,35 @@
+/* Identity overlay: the sign-in card follows the device design (design.css) */
+#identity-overlay {
+  position: fixed; inset: 0; background: var(--farbe-display);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 20px; z-index: 100; padding: var(--abstand-4);
+}
+.identity-card {
+  width: min(400px, 100%);
+  background: var(--farbe-flaeche); border: 1px solid var(--farbe-linie); border-radius: var(--rundung-gross);
+  padding: 28px 24px; text-align: center; color: var(--farbe-text);
+  box-shadow: var(--tiefe-karte);
+}
+.identity-card h2 {
+  font-size: 15px; font-weight: 700; color: var(--farbe-text);
+  margin-bottom: 18px;
+}
+#identity-btns { display: flex; gap: 12px; }
+.identity-btn {
+  padding: 10px 20px; border-radius: 10px;
+  border: 1px solid transparent; background: var(--farbe-akzent);
+  color: var(--farbe-auf-akzent); font-size: 13px; font-weight: 700; font-family: inherit;
+  cursor: pointer;
+  transition: filter 0.12s, transform 0.08s;
+}
+.identity-btn:hover { filter: brightness(1.05); }
+#identity-form { display: flex; gap: 10px; }
+#identity-key {
+  flex: 1; min-width: 0; padding: 10px 14px; border-radius: 10px;
+  border: 1px solid var(--farbe-linie); background: var(--farbe-kachel);
+  color: var(--farbe-text); font-size: 13px; font-family: inherit; outline: none;
+}
+#identity-key::placeholder { color: var(--farbe-text-leise); }
+#identity-key:focus-visible, .identity-btn:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
+#identity-error { min-height: 16px; margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--farbe-text); }
+.identity-btn:active { transform: scale(0.97); }

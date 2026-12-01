@@ -1,0 +1,167 @@
+/* Colour roles of the device: two designs, "Brandung" and "Abendglut", each with a dark
+   and a light display.
+
+   The html element carries the choice: data-design="brandung|abendglut" and
+   data-modus="hell|dunkel" (src/lib/design.js sets both). Without them the page shows
+   Brandung dunkel, the start value. Casing,
+   display, apps and terminal read only these
+   roles, never a colour of their own, so a design switch changes everything at once.
+
+   Casing, the same in both display modes:
+     --farbe-gehaeuse            main casing tone
+     --farbe-gehaeuse-flaeche    second casing tone
+     --farbe-gehaeuse-taste      side keys
+     --farbe-gehaeuse-abschluss  two-tone closing edge at the bottom
+     --farbe-display-rand        narrow dark frame around the display
+     --farbe-stopp               stop key, the design's accent; the
+                                 key carries no label
+
+   Inside the display, per design and mode:
+     --farbe-display             display background
+     --farbe-flaeche             cards and widgets on the display
+     --farbe-kachel              app icon tiles, input fields, raised controls
+     --farbe-linie               dividers and thin borders (decorative, no contrast duty)
+     --farbe-text                normal text
+     --farbe-text-leise          secondary text, still readable at small sizes
+     --farbe-akzent              the design's accent for fills, lines and the send button;
+                                 too pale for text on the light display
+     --farbe-auf-akzent          text and icons on an accent fill
+     --farbe-akzent-text         accent as text, icon or outline on display, card and tile
+     --farbe-punkt               online and notification dot
+     --farbe-hinweis             attention fill, e.g. "Claude wartet auf Freigabe";
+                                 --farbe-auf-hinweis is the text on it
+     --farbe-fokus               keyboard focus ring
+     --farbe-schleier            dimmed backdrop behind a dialog or the project choice
+     --farbe-terminal, --farbe-terminal-text, --farbe-terminal-cursor and
+     --farbe-terminal-auswahl    the xterm.js theme (background, foreground, cursor, selection)
+
+   Every role holds a literal colour after var() substitution, so script can read it with
+   getComputedStyle(document.documentElement).getPropertyValue('--farbe-terminal').trim().
+   tests/design.test.mjs checks the roles in all four combinations: text roles reach at least
+   4.5:1 against display, card and tile, labels against their fill, focus ring, dot and stop
+   key at least 3:1. */
+
+:root {
+  /* Brandung casing (PDF page 2) */
+  --farbe-gehaeuse: #10161A;
+  --farbe-gehaeuse-flaeche: #566680;
+  --farbe-gehaeuse-taste: #566680;
+  --farbe-gehaeuse-abschluss: #B4C0D5;
+  --farbe-display-rand: #0A0C0E;
+  --farbe-stopp: #8E9CB7;
+
+  /* Brandung dunkel (PDF page 2, left device), the start value */
+  --farbe-display: #10161A;
+  --farbe-flaeche: #28313D;
+  --farbe-kachel: #354050;
+  --farbe-linie: #2E343A;
+  --farbe-text: #DAE1EE;
+  --farbe-text-leise: #C0CBDD;
+  --farbe-akzent: #8E9CB7;
+  --farbe-auf-akzent: #10161A;
+  --farbe-akzent-text: #B4C0D5;
+  --farbe-punkt: #8E9CB7;
+  --farbe-schleier: rgba(10, 12, 14, 0.78);
+  --farbe-terminal-auswahl: rgba(142, 156, 183, 0.35);
+
+  /* Shared mappings: they follow the design and mode chosen below */
+  --farbe-hinweis: var(--farbe-akzent-text);
+  --farbe-auf-hinweis: var(--farbe-display);
+  --farbe-fokus: var(--farbe-akzent-text);
+  --farbe-terminal: var(--farbe-display);
+  --farbe-terminal-text: var(--farbe-text);
+  --farbe-terminal-cursor: var(--farbe-akzent-text);
+}
+
+/* Brandung hell (PDF page 2, right device) */
+:root[data-modus="hell"] {
+  --farbe-display: #DAE1EE;
+  --farbe-flaeche: #D1D9E8;
+  --farbe-kachel: #CBD4E4;
+  --farbe-linie: #BCC3CE;
+  --farbe-text: #10161A;
+  --farbe-text-leise: #364151;
+  --farbe-akzent: #8E9CB7;
+  --farbe-auf-akzent: #10161A;
+  --farbe-akzent-text: #4B5976;
+  --farbe-punkt: #6B768B;
+  --farbe-schleier: rgba(16, 22, 26, 0.45);
+  --farbe-terminal-auswahl: rgba(142, 156, 183, 0.45);
+}
+
+/* Abendglut casing (PDF page 3) and Abendglut dunkel (left device) */
+:root[data-design="abendglut"] {
+  --farbe-gehaeuse: #25323E;
+  --farbe-gehaeuse-flaeche: #48474C;
+  --farbe-gehaeuse-taste: #725E59;
+  --farbe-gehaeuse-abschluss: #AA8064;
+  --farbe-display-rand: #0F1216;
+  --farbe-stopp: #DAAB74;
+
+  --farbe-display: #25323E;
+  --farbe-flaeche: #313943;
+  --farbe-kachel: #434349;
+  --farbe-linie: #444D55;
+  --farbe-text: #F4E7D6;
+  --farbe-text-leise: #CCAE97;
+  --farbe-akzent: #DAAB74;
+  --farbe-auf-akzent: #25323E;
+  --farbe-akzent-text: #DAAB74;
+  --farbe-punkt: #DAAB74;
+  --farbe-schleier: rgba(15, 18, 22, 0.78);
+  --farbe-terminal-auswahl: rgba(218, 171, 116, 0.35);
+}
+
+/* Abendglut hell (PDF page 3, right device) */
+:root[data-design="abendglut"][data-modus="hell"] {
+  --farbe-display: #F4E7D6;
+  --farbe-flaeche: #E2CEBB;
+  --farbe-kachel: #D7BFAA;
+  --farbe-linie: #D5CCBF;
+  --farbe-text: #25323E;
+  --farbe-text-leise: #383D46;
+  --farbe-akzent: #DAAB74;
+  --farbe-auf-akzent: #25323E;
+  --farbe-akzent-text: #6B471C;
+  --farbe-punkt: #766856;
+  --farbe-schleier: rgba(37, 50, 62, 0.45);
+  --farbe-terminal-auswahl: rgba(218, 171, 116, 0.45);
+}
+
+/* Spacing, radii, grain and depth, the same in every design (plan, phase 2; design brief,
+   sections 3 and 5). The display stays flat and clear; relief belongs to the casing only.
+     --abstand-1 … --abstand-6    4, 8, 12, 16, 24 and 32 pixels
+     --rundung-klein, --rundung, --rundung-gross   controls, cards and tiles, sheets
+     --rundung-display, --rundung-gehaeuse         glass corner and outer casing corner
+     --korn-bild, --korn-deckkraft                 fine matte grain over the casing
+     --tiefe-erhaben, --tiefe-gedrueckt            a raised casing key and the same key pressed
+     --tiefe-display                               the display sitting slightly below the casing
+     --tiefe-karte                                 the faint lift of a card on the display
+     --dauer-kurz, --dauer, --kurve                timing of presses and app transitions */
+:root {
+  --abstand-1: 4px;
+  --abstand-2: 8px;
+  --abstand-3: 12px;
+  --abstand-4: 16px;
+  --abstand-5: 24px;
+  --abstand-6: 32px;
+
+  --rundung-klein: 8px;
+  --rundung: 12px;
+  --rundung-gross: 16px;
+  --rundung-display: 22px;
+  --rundung-gehaeuse: 34px;
+
+  --korn-bild: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23k)'/%3E%3C/svg%3E");
+  --korn-deckkraft: 0.07;
+
+  --tiefe-erhaben: 0 2px 3px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --tiefe-gedrueckt: inset 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --tiefe-display: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 2px 6px rgba(0, 0, 0, 0.35);
+  --tiefe-karte: none;
+
+  --dauer-kurz: 120ms;
+  --dauer: 240ms;
+  --kurve: cubic-bezier(0.22, 1, 0.36, 1);
+}
+:root[data-modus="hell"] { --tiefe-karte: 0 1px 2px rgba(16, 22, 26, 0.06); }

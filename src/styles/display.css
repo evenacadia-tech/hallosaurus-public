@@ -1,0 +1,159 @@
+/* Device colours for the existing apps (plan, phase 2 and 4). lib/engine.js maps the shared
+   variables (--ink, --surface, --border …) to the colour roles of design.css and sets
+   data-farbquelle="geraet" on html. These rules replace the fixed colours of the dark
+   neumorphic theme, so chat, Tresor and the work views read well on the light and the dark
+   display. With the editor's own colours (data-farbquelle="eigen") the old theme stays. */
+
+[data-farbquelle="geraet"] .neu-theme header,
+[data-farbquelle="geraet"] .neu-theme .chat-footer {
+  border-color: var(--farbe-linie);
+  box-shadow: none;
+}
+/* Compact conversation bubbles with sender, time and an accessible message action. */
+.neu-theme #messages { padding: 15px 16px; gap: 12px; }
+.neu-theme .msg-row { gap: 0 !important; margin-bottom: 0 !important; max-width: 89% !important; }
+.neu-theme .msg-row:is(.person-a,.person-b,.other) .msg-content {
+  align-items: stretch; min-width: 0; max-width: 100%; padding: 8px 12px 10px; gap: 3px;
+  outline: 0; overflow-wrap: anywhere;
+}
+.neu-theme .msg-row.claude .msg-content { outline: 0; background: var(--bubble-bg-a, var(--surface)); }
+.neu-theme .msg-row.claude.person-b .msg-content { background: var(--bubble-bg-b, var(--surface)); }
+[data-farbquelle="geraet"] .neu-theme .msg-row .msg-content {
+  --ink: var(--farbe-text); --ink-dim: var(--farbe-text); --ink-muted: var(--farbe-text-leise); --white: var(--farbe-kachel);
+  background: var(--farbe-flaeche); color: var(--farbe-text); border: 1px solid var(--farbe-linie); box-shadow: none;
+}
+[data-farbquelle="geraet"] .neu-theme .msg-row.person-a .msg-content { background: var(--farbe-kachel); }
+.msg-meta { display: flex; align-items: center; gap: 7px; }
+.neu-theme .msg-meta .msg-sender { margin: 0; font-size: 12px; letter-spacing: 0; text-transform: none; }
+.neu-theme .msg-meta .msg-time { margin: 0 0 0 auto; font-size: 11px; }
+.neu-theme .msg-row .msg-text { font-size: var(--message-size, 14px); line-height: 1.45; }
+.neu-theme .msg-meta .msg-passage {
+  display: grid; place-items: center; flex: 0 0 26px; height: 26px; margin: 0 -4px 0 0; padding: 3px;
+  border: 0; border-radius: 5px; background: transparent; color: var(--ink-muted); cursor: pointer;
+}
+.msg-passage svg { width: 16px; height: 16px; }
+.msg-passage:focus-visible { outline: 2px solid var(--farbe-fokus); }
+@media (hover: hover) and (pointer: fine) {
+  .msg-row:not(:hover):not(:focus-within) .msg-passage { opacity: 0; }
+}
+[data-farbquelle="geraet"] .msg-md pre { background: var(--farbe-terminal); color: var(--farbe-terminal-text); border: 1px solid var(--farbe-linie); }
+[data-farbquelle="geraet"] .msg-md code { background: var(--farbe-kachel); }
+
+/* Message field (PDF, "Akzent im Chat"): one field with a plus, the text and a square accent
+   arrow, a fine accent line below. With the editor's own colours the old row layout stays. */
+.chat-feld { display: contents; }
+[data-farbquelle="geraet"] .neu-theme .chat-footer {
+  height: auto !important; min-height: 0; padding: 10px 16px 14px; border: 0; background: var(--farbe-display);
+}
+[data-farbquelle="geraet"] .chat-feld {
+  position: relative; flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 4px;
+  min-height: 46px; padding: 0;
+  border: 1px solid var(--farbe-linie); border-radius: var(--rundung);
+  background: var(--farbe-kachel);
+}
+[data-farbquelle="geraet"] .chat-feld::after {
+  content: ''; position: absolute; left: 11px; right: 11px; bottom: -4px; height: 1px;
+  background: var(--farbe-akzent); pointer-events: none;
+}
+[data-farbquelle="geraet"] .neu-theme #msg-input {
+  --ink: var(--farbe-text); --ink-muted: var(--farbe-text-leise);
+  flex: 1; min-width: 0; max-height: 4lh; margin-block: 8px; padding: 0 4px;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 14px;
+}
+[data-farbquelle="geraet"] .neu-theme .chat-btn {
+  width: 44px; height: 44px; flex-shrink: 0; border: 5px solid transparent; border-radius: 13px;
+  background: var(--farbe-akzent) padding-box; color: var(--farbe-auf-akzent); box-shadow: none;
+}
+[data-farbquelle="geraet"] .neu-theme .chat-btn:hover { transform: none; box-shadow: none; filter: brightness(1.05); }
+[data-farbquelle="geraet"] .neu-theme .attach-btn {
+  width: 44px; height: 44px; flex-shrink: 0; border: 0; background: transparent; box-shadow: none; color: var(--farbe-text-leise);
+}
+[data-farbquelle="geraet"] .neu-theme .attach-btn:hover { color: var(--farbe-text); }
+.neu-theme .chat-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+.neu-theme .attach-btn svg { width: 18px; height: 18px; }
+
+[data-farbquelle="geraet"] .kanal-punkt { box-shadow: none; }
+
+/* Work views, Tresor and dialogs */
+[data-farbquelle="geraet"] .workspace :is(button, input, textarea, select, article):focus-visible,
+[data-farbquelle="geraet"] #work-view :is(button, input, textarea, select, summary):focus-visible,
+[data-farbquelle="geraet"] .kanal:focus-visible,
+[data-farbquelle="geraet"] .chat-feld:has(#msg-input:focus-visible),
+[data-farbquelle="geraet"] .chat-btn:focus-visible,
+[data-farbquelle="geraet"] .attach-btn:focus-visible {
+  outline: 2px solid var(--farbe-fokus); outline-offset: 2px;
+}
+[data-farbquelle="geraet"] #msg-input:focus-visible { outline: none; }
+[data-farbquelle="geraet"] .workspace .workspace-heading { box-shadow: none; border-bottom: 1px solid var(--farbe-linie); }
+/* The accent marks the active choice and the main action, as in the PDF; the project colour
+   stays on the project dots only. */
+[data-farbquelle="geraet"] .workspace button.primary,
+[data-farbquelle="geraet"] #work-view button.primary {
+  background: var(--farbe-akzent); color: var(--farbe-auf-akzent); border-color: transparent;
+}
+[data-farbquelle="geraet"] .workspace button:hover:enabled { border-color: var(--farbe-akzent-text); }
+/* One frame groups the projects and the section tabs. Only the selected segment has a fill. */
+.neu-theme .view :is(.kanal-liste,.vault-tabs,.work-tabs) {
+  display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; width: 100%;
+  padding: 3px; gap: 2px; border: 1px solid var(--border);
+  border-radius: 10px; background: transparent;
+}
+.neu-theme .view :is(.kanal-liste,.vault-tabs,.work-tabs) > button {
+  min-width: 0; min-height: 34px; margin: 0; padding: 5px 3px; border: 0; border-radius: 7px;
+  color: var(--ink-dim); background: transparent; box-shadow: none;
+  font-size: 13px; font-weight: 400; transform: none;
+}
+.neu-theme .view :is(.kanal-liste,.vault-tabs,.work-tabs) > button:is([aria-current=true],[aria-pressed=true]) {
+  background: var(--segment-fill, var(--surface)); color: var(--ink); font-weight: 650;
+}
+[data-farbquelle="geraet"] .view { --segment-fill: var(--farbe-flaeche); }
+.neu-theme .view :is(.kanal-liste,.vault-tabs,.work-tabs) > button:focus-visible {
+  outline: 2px solid var(--farbe-fokus); outline-offset: -2px;
+}
+[data-farbquelle="geraet"] .workspace :is(.work-card, .work-body .work-item) {
+  background: var(--farbe-display); border-color: var(--farbe-linie);
+}
+[data-farbquelle="geraet"] .workspace :is(button:not(.primary,.workspace-card,.work-item,.app-back,.kanal,[aria-pressed]),textarea,select,input:not([type=radio],[type=checkbox],[type=range])) {
+  background: var(--farbe-kachel); border-color: color-mix(in srgb, var(--farbe-text-leise) 55%, var(--farbe-kachel));
+}
+#writing-view .workspace-toolbar { gap: 14px; }
+#round-rehearse { margin-top: 16px; }
+.chat-empty { margin: auto 0; text-align: center; align-self: center; max-width: 29ch; color: var(--ink-dim); font-size: 14px; line-height: 1.55; }
+.neu-theme button.msg-image-open {
+  display: block; max-width: 100%; padding: 0; margin-top: 6px; border-radius: 8px;
+  border: 1px solid var(--ink-muted); background: transparent; cursor: zoom-in;
+}
+.msg-image-open .msg-img { max-width: 100%; margin: 0; border-radius: 7px; cursor: zoom-in; }
+.msg-image-open:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
+[data-farbquelle="geraet"] :is(.workspace, #work-view) dialog::backdrop { background: var(--farbe-schleier); }
+[data-farbquelle="geraet"] .neu-theme *::-webkit-scrollbar-thumb { background: var(--farbe-linie); background-clip: padding-box; }
+
+/* Upload notices in the typing line */
+.upload-fehler { color: var(--ink); font-weight: 600; }
+.upload-laeuft { color: var(--ink-dim); }
+
+.neu-theme .view > .workspace-heading {
+  display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; flex-shrink: 0;
+  gap: 5px; padding: 0 16px 0 8px; height: max(44px, calc(var(--header-height, 80px) - 32px)) !important;
+  background: var(--header-bg); border: 0; box-shadow: none;
+}
+[data-farbquelle="geraet"] .view > .workspace-heading { background: var(--farbe-display); color: var(--farbe-text); }
+.neu-theme .workspace-heading h1 { min-width: 0; margin: 0; font-size: 18px; line-height: 1.2; letter-spacing: -.02em; }
+.neu-theme .workspace-heading .app-back {
+  display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; flex: 0 0 44px;
+  color: inherit; background: transparent; border: 0; border-radius: 9px; box-shadow: none; cursor: pointer;
+}
+.app-back svg { width: 21px; height: 21px; }
+.app-back:focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: -3px; }
+#work-view .work-tabs { flex-shrink: 0; width: calc(100% - 32px); align-self: center; margin: 0 0 4px; padding: 3px; }
+#work-view .work-meta { color: var(--ink-dim); line-height: 1.45; }
+#work-view .work-feedback:empty { display: none; }
+#attachment-preview:not([hidden]) {
+  margin: 0 16px; display: flex; gap: 10px; align-items: center; padding: 8px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--ink);
+}
+#attachment-preview img:not([hidden]) { width: 76px; height: 50px; object-fit: contain; border: 1px solid var(--border); border-radius: 6px; }
+.attachment-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+#remove-attachment { padding: 7px; font: inherit; font-size: 12px; color: inherit; background: transparent; border: 1px solid var(--ink-muted); border-radius: 6px; cursor: pointer; }
+#upload-status:not(:empty) { padding: 5px 16px; font-size: 12px; }

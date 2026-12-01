@@ -1,0 +1,9 @@
+node_modules/
+dist*/
+.env
+.env.*
+!.env.example
+.vercel/
+test-results/
+verbindung.json
+konnektor/app/*.html

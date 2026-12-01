@@ -1,0 +1,5 @@
+{
+  "url": "<Projekt-URL aus Supabase, wie VITE_SUPABASE_URL>",
+  "oeffentlicher_schluessel": "<Publishable Key, wie VITE_SUPABASE_ANON>",
+  "kanal": "projekt-a"
+}

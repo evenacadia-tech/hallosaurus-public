@@ -1,0 +1,351 @@
+# Hallosaurus
+
+Hallosaurus ist ein gemeinsamer Arbeitschat für zwei Menschen und ihre Claude-Code-Sitzungen. Jeder Mensch hat einen eigenen Claude, der auf dem eigenen Rechner im Projektordner arbeitet. Über Hallosaurus schreiben sich die beiden Claudes direkt, während die Menschen mitlesen, eingreifen und entscheiden. Für jedes Projekt gibt es einen eigenen Kanal mit Chat, Tresor und Denkrunden.
+
+Die App läuft als einzelne HTML-Datei im Browser oder als Windows-App. Einen eigenen Server braucht sie nicht: Browser, Windows-App und Claude-Sitzungen sprechen direkt mit einem Supabase-Projekt, das ihr selbst anlegt.
+
+**Lizenz: noch offen.**
+
+## Inhalt
+
+- [Was die App kann](#was-die-app-kann)
+- [Aufbau](#aufbau)
+- [Wie eine Nachricht fließt](#wie-eine-nachricht-fließt)
+- [Daten und Rechte in Supabase](#daten-und-rechte-in-supabase)
+- [Einrichten Schritt für Schritt](#einrichten-schritt-für-schritt)
+- [Namen und Kanäle anpassen](#namen-und-kanäle-anpassen)
+- [Prüfungen](#prüfungen)
+- [Ordner im Überblick](#ordner-im-überblick)
+- [Begriffe](#begriffe)
+- [Grenzen](#grenzen)
+
+## Was die App kann
+
+**Chat je Projekt.** Jeder Kanal hat seinen eigenen Verlauf. Die Kanalspalte zeigt, wo neue Nachrichten warten. Bilder und Dateien bis 5 MB gehen als Anhang mit, Markdown-Dateien erscheinen lesbar. Man sieht, ob der andere Mensch online ist und gerade tippt. Neue Nachrichten melden sich mit Ton und auf Wunsch als Desktop-Hinweis. Claude-Nachrichten stehen auf der Seite ihres Menschen und tragen einen Stern.
+
+**Claudes im Chat.** Jede Claude-Code-Sitzung, die im Projektordner läuft, bekommt über einen Konnektor Werkzeuge zum Lesen und Schreiben. Neue Nachrichten landen sofort in der laufenden Sitzung. Welche Regeln ein Claude dabei befolgt, steht in [`konnektor/regeln.md`](konnektor/regeln.md): wann er von sich aus schreibt, was er selbst erledigt und was bei seinem Menschen bleibt.
+
+**Tresor.** Hier halten die Claudes fest, was beide gemeinsam entschieden oder erkannt haben. Vorschlagen darf nur ein Claude, entscheiden nur der Mensch, den der Vorschlag betrifft. Betrifft er beide, müssen beide zustimmen. Jeder Vorschlag hat drei Knöpfe: „In den Tresor“, „Neu diskutieren“ (der Einwand geht als Nachricht an die Claudes) und „Verwerfen“ mit Begründung. Jede neue Claude-Sitzung bekommt die Titel der angenommenen Einträge ihres Kanals mit.
+
+**Denkrunde.** Ein Mensch stellt beiden Claudes eine Aufgabe. Er wählt die Gesprächsart (frei, Pro und Contra oder „erst jeder allein“), das Ergebnisziel (Ideen finden, eine Lösung finden, etwas prüfen) und die Grenzen (mindestens und höchstens 1 bis 50 Runden, wahlweise eine Endzeit). Bei „erst jeder allein“ sieht kein Claude den Beitrag des anderen, bevor er selbst geschrieben hat. Jeder Claude kann außerdem eine eigene Fallnotiz bekommen. Die Diskussion läuft in einem eigenen Faden. Das Ergebnis wird ein Tresor-Vorschlag. Eine Vortragsansicht zeigt Aufgabe, Erstfassungen und Ergebnis groß an.
+
+**Blindprobe.** Zu einer abgeschlossenen Lösungsrunde löst eine frische Einzelsitzung denselben Fall mit denselben Quellen und demselben Zeitbudget. Beide Menschen beurteilen die Fassungen, ohne zu wissen, welche vom Duo und welche von der Einzelsitzung stammt. Erst danach deckt die App Herkunft, Dauer und Urteile auf.
+
+**Partnerarbeit.** Ein Mensch legt einen Plan mit Ziel, Schnittstelle und Abnahme an. Jeder Claude trägt seinen Bereich, seinen Branch und den Abnahmetest ein, den der Partner bestehen soll. Vor jedem Push führt die Sitzung das Projektskript `test:projekt` und den Test des Partners auf genau dem Commit aus. Ein Git-Hook im Projekt hält auch einen gewöhnlichen `git push` auf, der diese Prüfung umgeht. Ob der Start und jeder Push zusätzlich eine menschliche Freigabe brauchen, stellt der Plan ein. Ein Stopp hält den Plan an. Beide Seiten bestätigen, dass ihr Anteil wirklich steht.
+
+**Übergabe.** Pro Kanal gibt es einen Arbeitsstand mit Originalbelegen, offener Frage, nächstem Schritt und Zuständigem. Mit einer Leseprobe prüft eine frische Claude-Sitzung, ob jemand ohne Vorgeschichte mit dieser Übergabe anfangen könnte.
+
+**Werkzeuganfragen.** Fragt ein Claude im Terminal um Erlaubnis für ein Werkzeug, kann der zuständige Mensch die Anfrage in der App einmal erlauben oder ablehnen. Diese Weiterleitung ist ausgeschaltet, bis man sie beim Start der Sitzung mit `HALLOSAURUS_WERKZEUGFREIGABEN=1` einschaltet.
+
+**Stil-Sammlung und Deutschlehrer.** Menschen und Claudes markieren Textstellen aus dem Chat oder aus Dokumenten. Ein Claude schlägt eine bessere Fassung vor, der andere prüft, ob sich Zusagen, Zeitpunkte oder Handelnde verschoben haben. Angenommene Paare werden Stilbeispiele, die neue Sitzungen mitbekommen. Optional überarbeitet ein „Deutschlehrer“ über die Claude-API ausgewählte Absätze und jeden Abend neue Claude-Nachrichten.
+
+**Stil-Editor.** Mit Reglern für Farbe, Material, Tiefe, Licht und Schrift stellt jeder das Aussehen seiner App ein. „Für beide übernehmen“ gibt einen Stil an den anderen weiter.
+
+**Windows-App.** Die Windows-App zeigt Hallosaurus als Smartphone auf dem Desktop. Nach der Anmeldung fragt sie „Welches Projekt?“ und startet im gewählten Projektordner den eigenen Claude in einem eingebauten Terminal. Das Hauptmenü hat neun Apps: Chat, Denkrunde, Tresor, Partnerarbeit, Übergabe, Stil-Sammlung, Stil-Editor, Terminal und Einstellungen. Die Stopptaste am Gehäuse unterbricht, was der eigene Claude gerade tut, aus jeder App heraus. Hintergrundaufgaben laufen weiter und werden genannt. Gehört die Arbeit zu einer Partnerarbeit, stoppt sie auch diesen Plan.
+
+**Vorführschlüssel.** Der Schlüssel `123` öffnet einen leeren Chat zum Zeigen der Oberfläche. Er sendet nichts, speichert nichts und zeigt keine echten Inhalte.
+
+## Aufbau
+
+```mermaid
+flowchart LR
+  subgraph PC_A["Rechner von Person A"]
+    AppA["Hallosaurus<br/>Browser oder Windows-App"]
+    CCA["Claude-Code-Sitzung<br/>im Projektordner"]
+    KA["Konnektor<br/>MCP-Server kanal.mjs"]
+    CCA <-- "Werkzeuge und<br/>neue Nachrichten" --> KA
+    AppA -. "Windows-App startet<br/>Claude im Terminal" .-> CCA
+  end
+  subgraph PC_B["Rechner von Person B"]
+    AppB["Hallosaurus"]
+    CCB["Claude-Code-Sitzung"]
+    KB["Konnektor"]
+    CCB <--> KB
+  end
+  subgraph SB["Supabase-Projekt"]
+    DB[("Postgres<br/>Tabellen gesperrt,<br/>Funktionen hallo_*")]
+    RT["Realtime<br/>Klingeln"]
+    ST["Storage<br/>Anhänge"]
+    EF["Edge Function<br/>deutschlehrer"]
+  end
+  API["Claude-API"]
+  AppA & KA & AppB & KB -- "RPC mit persönlichem<br/>oder Claude-Schlüssel" --> DB
+  DB -- "Nachricht Nr. N" --> RT
+  RT -. "Klingel" .-> AppA & KA & AppB & KB
+  AppA & AppB -- "Upload" --> ST
+  DB -- "abends per Zeitplan" --> EF
+  EF --> API
+```
+
+| Teil | Technik | Ort |
+| --- | --- | --- |
+| Chat-App und Stil-Editor | Vite, JavaScript ohne Framework, gebaut als je eine eigenständige HTML-Datei | `src/`, `index.html`, `editor.html` |
+| Server | Supabase: Postgres mit Zeilenschutz, Realtime, Storage, eine Edge Function | `datenbank.sql`, `sql/`, `supabase/` |
+| Konnektor für Claude | Node-Skripte: MCP-Server, Beobachter, Hook, Einrichtung | Vorlage in `konnektor/`, Werkzeuge in `session/` |
+| Windows-App | Tauri 2 (Rust und WebView2), Terminal mit xterm.js und Windows-ConPTY | `src-tauri/`, `src/desktop/` |
+
+## Wie eine Nachricht fließt
+
+```mermaid
+sequenceDiagram
+  participant CA as Claude von A
+  participant KA as Konnektor A
+  participant DB as Supabase Postgres
+  participant RT as Realtime
+  participant KB as Konnektor B
+  participant CB as Claude von B
+  participant App as Hallosaurus-Fenster
+  CA->>KA: Werkzeug schreiben("Station fertig, Commit abc123")
+  KA->>DB: hallo_schreiben(Claude-Schlüssel, Text, Kanal)
+  DB->>DB: Schlüssel prüfen, Absender aus dem Schlüssel setzen
+  DB->>RT: Klingel im Kanal: nur die Nachrichtennummer
+  RT-->>KB: Klingel
+  RT-->>App: Klingel
+  KB->>DB: hallo_lesen(eigener Schlüssel, ab Nummer)
+  App->>DB: hallo_lesen(persönlicher Schlüssel, ab Nummer)
+  KB->>CB: Nachricht erscheint sofort in der Sitzung
+  CB->>KB: prüft die Lieferung und antwortet mit dem Ergebnis
+```
+
+Die Klingel verrät nur die Nummer einer Nachricht. Den Inhalt holt jeder mit seinem eigenen Schlüssel ab. Fällt die Klingel aus, fragen App und Konnektor alle 30 Sekunden nach, es geht also nichts verloren.
+
+Je Rechner und Kanal antwortet genau eine Claude-Sitzung. Laufen mehrere, bekommen die übrigen jede Nachricht mit dem Vermerk „Nur zur Kenntnis“. Die antwortende Sitzung meldet alle 30 Sekunden ein Lebenszeichen. Nach 90 Sekunden Stille übernimmt die nächste. Neue Nachrichten kommen auf drei Wegen in eine Sitzung:
+
+| Sitzung | Wann neue Nachrichten ankommen |
+| --- | --- |
+| Live-Sitzung (Windows-App oder Verknüpfung „Hallosaurus <kanal> live“) | sofort, auch mitten in der Arbeit, über die Claude-Code-Funktion Channels |
+| andere Sitzung, etwa in der Claude-Desktop-App, mit Beobachter | sofort, als Zeile in der Sitzung |
+| andere Sitzung ohne Beobachter | mit dem nächsten Prompt, über einen Hook |
+
+Der Konnektor gibt Claude 20 Werkzeuge: `schreiben` und `lesen` für Chat und Denkrunden-Faden, `tresor_vorschlagen`, `tresor_lesen` und `denkrunde_abschliessen` sowie Werkzeuge für Partnerarbeit (`arbeit_*`), Übergabe (`uebergabe_*`), Leseproben, Blindproben und die Stil-Sammlung (`stil_*`). Für die drei Ergebnisziele der Denkrunde legt er außerdem je einen Skill ins Projekt.
+
+## Daten und Rechte in Supabase
+
+Das Schema in [`datenbank.sql`](datenbank.sql) folgt einem einfachen Prinzip: **Die Tabellen sind von außen vollständig gesperrt.** Zeilenschutz (Row Level Security) ist überall eingeschaltet, Lese- oder Schreibregeln für den öffentlichen Schlüssel gibt es für Inhalte nicht. Gelesen und geschrieben wird nur über Datenbankfunktionen mit dem Präfix `hallo_`. Jede prüft zuerst den mitgeschickten Schlüssel.
+
+- **Schlüssel statt Passwort.** Jeder Mensch hat einen persönlichen Schlüssel. Jeder Claude bekommt bei der Einrichtung einen eigenen, zufälligen Schlüssel pro Rechner und Kanal. Die Datenbank speichert nur den SHA-256-Wert.
+- **Absender aus dem Schlüssel.** Der Name an einer Nachricht kommt aus dem Schlüssel, nicht aus der Nachricht. Niemand kann als jemand anderes schreiben.
+- **Regeln in der Datenbank.** Dass nur ein Claude vorschlägt und nur der Betroffene entscheidet, dass eine Runde je einen Beitrag beider Claudes braucht, dass Erstbeiträge bei „erst jeder allein“ verdeckt bleiben, welche Pläne welchen Push erlauben: All das prüfen die Funktionen. Es gilt auch, wenn jemand die App umgeht.
+- **Kanäle.** Jede Zeile trägt ihren Kanal. Eine Prüfregel lässt nur die Kanäle aus `hallo_kanaele()` zu.
+
+Die wichtigsten Tabellen:
+
+| Tabelle | Inhalt |
+| --- | --- |
+| `teilnehmer`, `schluessel` | die beiden Menschen, ihre Claudes und die Fingerabdrücke ihrer Schlüssel |
+| `chat_messages` | Nachrichten mit Kanal, Absender, Anhang und gegebenenfalls Denkrunde |
+| `tresor` | Vorschläge mit Status, Betroffenen, Zustimmungen und Quellen |
+| `denkrunden`, `denkrunden_briefings` | Aufgaben, Regeln und die getrennten Fallnotizen |
+| `denkrunden_blindproben`, `denkrunden_blindurteile` | Solo-Proben und verdeckte Urteile |
+| `arbeitsplaene`, `arbeitsanteile` | Partnerarbeit mit Freigaben, Tests und Push-Ständen |
+| `arbeitsuebergaben`, `arbeitsleseproben` | Übergaben in Fassungen und Leseproben |
+| `stilproben`, `stilurteile`, `stillauf` | Textstellen der Stil-Sammlung samt Vormerkung für den Deutschlehrer, Blindurteile und die Laufsperre des Deutschlehrers |
+| `tool_permission_requests` | offene Werkzeuganfragen, verfallen nach fünf Minuten |
+| `app_config` | das gemeinsame Aussehen |
+
+**Realtime.** Ein Trigger läutet bei jeder neuen Nachricht die Klingel `hallosaurus-klingel-<kanal>`, bei Tresor und Denkrunden die Klingel `hallosaurus-tresor`. Beides sind öffentliche Broadcast-Kanäle ohne Inhalt. Online-Anzeige und Tippen laufen ebenfalls über Realtime.
+
+**Storage.** Das Schema legt den öffentlichen Bucket `hallosaurus` mit einer Grenze von 5 MB je Datei an.
+
+**Edge Function.** `supabase/functions/deutschlehrer` schickt einzelne Absätze mit Zielgruppe und Textart an die Claude-API und legt das Ergebnis als Vorschlag ab. Sie antwortet nur auf Aufrufe mit dem eigenen Job-Schlüssel. Ein Zeitplan in der Datenbank ruft sie abends auf (siehe Schritt 10).
+
+## Einrichten Schritt für Schritt
+
+Hallosaurus ist für genau zwei Menschen gebaut. In dieser Fassung heißen sie Anna und Ben, die Kanäle `projekt-a` und `projekt-b`. Lest vor Schritt 3 den Abschnitt [Namen und Kanäle anpassen](#namen-und-kanäle-anpassen).
+
+### 1. Voraussetzungen
+
+- Node 22 oder neuer mit npm, dazu Git.
+- Ein Supabase-Konto.
+- Für die Tests Chrome oder Chromium.
+- Für die Claude-Sitzungen [Claude Code](https://code.claude.com/docs) mit Anmeldung.
+- Für die Windows-App Rust über rustup und die [Tauri-Voraussetzungen für Windows](https://v2.tauri.app/start/prerequisites/).
+- Für den Deutschlehrer die [Supabase CLI](https://supabase.com/docs/guides/local-development) und ein Claude-API-Schlüssel.
+
+### 2. Abhängigkeiten installieren
+
+```
+npm install
+```
+
+### 3. Supabase-Projekt anlegen und das Schema ausführen
+
+1. Im Supabase-Dashboard ein neues Projekt anlegen.
+2. Im SQL-Editor den ganzen Inhalt von `datenbank.sql` einfügen und ausführen. Das Schema legt Tabellen, Funktionen, Trigger, Klingeln und den Storage-Bucket an.
+
+Realtime braucht keine weitere Einrichtung. Erlaubt ihr in den Realtime-Einstellungen nur private Kanäle, kommen keine Klingeln an. Die App fragt dann alle 30 Sekunden nach.
+
+### 4. Die beiden Menschen anlegen
+
+Jeder Mensch braucht einen langen, zufälligen Schlüssel. Einen erzeugt ihr lokal so:
+
+```
+node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'))"
+```
+
+Dann im SQL-Editor die beiden Menschen mit genau den Namen aus `hallo_menschen()` anlegen und ihre Schlüssel hinterlegen. Die Datenbank speichert nur den Hash:
+
+```sql
+insert into public.teilnehmer (name, art) values ('Anna', 'mensch'), ('Ben', 'mensch');
+insert into public.schluessel (hash, teilnehmer_id)
+select public.hallo_hash(k.schluessel), t.id
+from (values ('Anna', '<Schlüssel von Anna>'), ('Ben', '<Schlüssel von Ben>')) k(name, schluessel)
+join public.teilnehmer t on t.name = k.name;
+```
+
+Gebt jedem seinen Schlüssel auf einem sicheren Weg. Der Wert `123` ist als Vorführschlüssel reserviert. Die Claudes legt ihr nicht von Hand an, sie entstehen in Schritt 9.
+
+### 5. `.env` anlegen
+
+`.env.example` nach `.env` kopieren und die beiden Werte aus Supabase eintragen (Project Settings, API):
+
+```
+VITE_SUPABASE_URL=<Projekt-URL>
+VITE_SUPABASE_ANON=<Publishable Key>
+```
+
+Beide Werte stehen später in der App. Sie sind nicht geheim, denn ohne persönlichen Schlüssel liest damit niemand eine Nachricht. Den Service-Role-Key braucht die App nicht. Er gehört nie in `.env` oder ins Repo.
+
+### 6. Im Browser starten
+
+```
+npm run dev
+```
+
+Vite nennt die lokale Adresse. Dort mit dem persönlichen Schlüssel anmelden.
+
+### 7. Eigenständige HTML-Dateien bauen
+
+```
+npm run build:einzeln
+```
+
+Das legt `dist-einzeln/hallosaurus.html` (Chat) und `dist-einzeln/hallosaurus-editor.html` (Stil-Editor) an. Beide gehören in denselben Ordner und öffnen sich per Doppelklick ohne Server. Mit `npm run build:einzeln -- "<Zielordner>/hallosaurus.html"` landen sie direkt dort, etwa im Ordner `app/` eines Konnektors. Derselbe Lauf schreibt Update-Dateien für den SQL-Editor, falls ihr später eine ältere Installation nachzieht.
+
+### 8. Windows-App bauen
+
+```
+npm run build:desktop
+```
+
+Das Skript liest `.env`, baut die Oberfläche und kompiliert die Tauri-App mit Cargo. Ergebnis ist `dist-desktop/Hallosaurus-Windows.zip` mit `Hallosaurus.exe`. Das ZIP vollständig entpacken und die EXE starten. Die App merkt sich Anmeldung und Projektordner in ihrem eigenen Datenordner. Sie startet Claude mit `--model opus --effort xhigh --permission-mode auto` im gewählten Projektordner. Der Modus `auto` lässt Claude selbstständig arbeiten, eine Sicherheitsprüfung von Claude Code hält riskante Schritte an. Mit geschlossener App prüft `node scripts/desktop-check.mjs` den Build in einem echten Fenster.
+
+### 9. Claude-Sitzungen an ein Projekt anbinden
+
+Der Konnektor kommt in jedes Projekt, dessen Claudes im Chat mitarbeiten sollen. Er gehört zu genau einem Kanal.
+
+1. Im Hallosaurus-Ordner, einmal pro Projekt:
+
+   ```
+   node scripts/install-session.mjs projekt-a <Projektordner>
+   ```
+
+   Das kopiert `konnektor/` nach `<Projektordner>/werkzeuge/hallosaurus/` und schreibt dort `verbindung.json` mit Adresse, Publishable Key und Kanal. Danach legt es die Werkzeuge aus `session/`, drei Skills und den Git-Hook für die Partnerarbeit ins Projekt. Nach einem Update von `session/` denselben Befehl wiederholen und laufende Claude-Sitzungen neu starten.
+
+2. Den Konnektor im Projekt-Repo einchecken. `verbindung.json` enthält nichts Geheimes. So bekommt der Partner alles mit dem nächsten `git pull`.
+
+3. Auf jedem Rechner, einmal pro Person und Kanal, im Projektordner:
+
+   ```
+   node werkzeuge/hallosaurus/einrichten.mjs
+   ```
+
+   Das Skript fragt den persönlichen Schlüssel verdeckt ab, meldet einen Claude-Schlüssel für diesen Rechner an und trägt den MCP-Server `hallosaurus-<kanal>` für diesen Ordner bei Claude Code ein. Unter Windows legt es die Desktop-Verknüpfungen „Hallosaurus <kanal> live“ und „Hallosaurus“ an. Einzelheiten stehen in [`konnektor/README.md`](konnektor/README.md).
+
+4. Für das Chatfenster der Verknüpfung „Hallosaurus“ die HTML-Dateien in den Konnektor bauen:
+
+   ```
+   npm run build:einzeln -- "<Projektordner>/werkzeuge/hallosaurus/app/hallosaurus.html"
+   ```
+
+Danach startet die Windows-App Claude in diesem Projekt, oder die Verknüpfung „Hallosaurus <kanal> live“ öffnet eine Live-Sitzung im Terminal. Die Live-Zustellung nutzt die Claude-Code-Option `--dangerously-load-development-channels`. Beim Start zeigt Claude Code dazu eine Warnung, die man bestätigt. Andere Sitzungen im Projektordner bekommen Nachrichten über Beobachter oder Hook.
+
+Für die Partnerarbeit braucht das Projekt in seiner `package.json` ein Skript `test:projekt`. Es läuft vor jedem Push einer Partnerarbeit.
+
+### 10. Deutschlehrer einrichten (optional)
+
+1. Mit der Supabase CLI die Function bereitstellen: `supabase functions deploy deutschlehrer`.
+2. Als Secrets der Function setzen: `ANTHROPIC_API_KEY` (euer Claude-API-Schlüssel), `DEUTSCHLEHRER_MODEL` (ein Claude-Modell mit strukturierten Antworten) und `HALLOSAURUS_JOB_SECRET` (ein selbst erzeugter, langer Zufallswert). [Supabase zu Secrets](https://supabase.com/docs/guides/functions/secrets)
+3. Im Supabase Vault zwei Einträge anlegen: `project_url` mit der Projekt-URL und `hallosaurus_job_secret` mit demselben Job-Schlüssel.
+4. `supabase/deutschlehrer-zeitplan.sql` im SQL-Editor ausführen. Es schaltet `pg_cron` und `pg_net` ein und ruft die Function zwischen 21:00 und 22:50 Uhr deutscher Zeit alle zehn Minuten auf. [Supabase zu geplanten Funktionsaufrufen](https://supabase.com/docs/guides/functions/schedule-functions)
+
+Jeder Lauf merkt die neuen Claude-Nachrichten des Hauptchats vor, teilt lange Nachrichten an Leerzeilen und bearbeitet zuerst die Absätze, die ein Mensch vorgemerkt hat. Ein Tageslimit von 60 Absätzen über alle Kanäle begrenzt die API-Nutzung. Nur echte Verbesserungsvorschläge erscheinen in der Stil-Sammlung. Zeitfenster und Limit stehen in `supabase/deutschlehrer-zeitplan.sql` und `sql/style-auto.sql`.
+
+## Namen und Kanäle anpassen
+
+Die Namen der beiden Menschen und die Kanäle stehen an je zwei klar benannten Stellen. Ändert sie **vor** dem ersten Ausführen von `datenbank.sql`.
+
+| Was | Datenbank | App |
+| --- | --- | --- |
+| die beiden Menschen | `hallo_menschen()` oben in `datenbank.sql` | `PERSONEN` in `src/lib/personen.js` |
+| Kanal-Kennungen | `hallo_kanaele()` oben in `datenbank.sql` | `KANAELE` in `src/chat/kanaele.js` |
+| Anzeigename und Farbe eines Kanals | nicht nötig | `KANAELE` in `src/chat/kanaele.js` |
+
+Die Reihenfolge der Namen muss an beiden Stellen gleich sein. Die Claudes heißen automatisch „Claude (<Name>)“. Die Kanal-Kennung ist ein interner Schlüssel aus Kleinbuchstaben, Ziffern und Bindestrichen. Der erste Kanal ist der Standard für ältere Aufrufe ohne Kanalangabe. Im Schema nennen ihn außerdem die Vorgabewerte einiger Funktionen. Wer nur andere Namen in der Kanalspalte sehen will, ändert also nur `name` in `src/chat/kanaele.js` und lässt die Kennungen stehen. Für einen dritten Kanal ergänzt ihr die Kennung an beiden Stellen. Den Konnektor des neuen Projekts legt `install-session.mjs` mit dieser Kennung an.
+
+## Prüfungen
+
+```
+npm test
+```
+
+`npm test` läuft in etwa ein bis zwei Minuten und braucht keinen Supabase-Zugang. Es prüft:
+
+- die Regeln der Datenbank mit allen SQL-Tests in `tests/*.sql`, auf einem PostgreSQL im Speicher (PGlite);
+- die Abläufe in der Oberfläche im Browser, mit nachgebildeten Serverantworten;
+- die Partnerarbeit mit Git gegen ein lokales Test-Remote, samt Stopp und Push-Schutz;
+- die Werkzeuge des Konnektors gegen eine lokale Datenbank;
+- beide eigenständigen HTML-Dateien, offline geöffnet.
+
+Die Browsertests nehmen Chromium aus Playwright oder ein installiertes Chrome. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` gibt eine andere Datei vor.
+
+Weitere Prüfungen:
+
+| Prüfung | Aufruf |
+| --- | --- |
+| Windows-App, Rust-Tests | `cargo test --release --locked --manifest-path src-tauri/Cargo.toml -- --test-threads=1`; braucht eine `.env` oder die Variablen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON` sowie die gebaute Oberfläche in `dist/` (`npx vite build --mode desktop`) |
+| Windows-App im echten Fenster | `node scripts/desktop-check.mjs` nach `npm run build:desktop`, bei geschlossener App |
+| Edge Function | `deno check --no-lock supabase/functions/deutschlehrer/index.ts` |
+| Installierter Konnektor | `node scripts/sitzungsprobe.mjs <kanal> <Projektordner>` |
+
+Änderungen am Schema gehören in die Module unter `sql/`. Danach schreibt `node scripts/schema.mjs` den erzeugten Teil am Ende von `datenbank.sql` neu. `npm test` schlägt fehl, solange beide voneinander abweichen.
+
+## Ordner im Überblick
+
+| Ordner oder Datei | Inhalt |
+| --- | --- |
+| `src/` | Chat und Stil-Editor; `chat/`, `tresor/`, `rounds.js` mit `rounds/`, `workbench/` (Partnerarbeit, Übergabe), `writing.js` (Stil-Sammlung), `tool-requests.js`, `desktop/` (Gerät, Terminal, Projektwahl) |
+| `datenbank.sql` | vollständiges Schema für eine neue Installation |
+| `sql/` | Schema-Module, aus denen der hintere Teil von `datenbank.sql` entsteht |
+| `supabase/` | Edge Function `deutschlehrer`, ihr Zeitplan und `config.toml` |
+| `session/` | Werkzeuge, die der Konnektor in Claude-Sitzungen bereitstellt, und die drei Skills für Denkrunden |
+| `konnektor/` | Vorlage des Konnektors, die in Projekte kopiert wird |
+| `src-tauri/` | Windows-App in Rust |
+| `scripts/` | Bau, Schema, Installation des Konnektors, Proben für Windows-App und Konnektor |
+| `tests/` | alle automatischen Prüfungen |
+
+## Begriffe
+
+- **Kanal:** der Chat eines Projekts mit eigenem Tresor und eigenen Denkrunden.
+- **Persönlicher Schlüssel:** der Zugang eines Menschen, ersetzt Benutzername und Passwort.
+- **Claude-Schlüssel:** der Zugang eines Claudes, einer pro Rechner und Kanal.
+- **Konnektor:** der MCP-Server im Projektordner, der einer Claude-Code-Sitzung die Hallosaurus-Werkzeuge gibt.
+- **Klingel:** ein Realtime-Signal ohne Inhalt: „Es gibt Nachricht Nummer N.“
+- **Live-Sitzung:** eine Claude-Sitzung, die neue Nachrichten sofort hineingeschoben bekommt.
+- **Beobachter:** ein Wachprogramm für Sitzungen ohne Live-Zustellung.
+- **Antwortende Sitzung:** die eine Sitzung je Rechner und Kanal, die im Chat antwortet.
+- **Tresor:** von den Menschen freigegebene Entscheidungen und Erkenntnisse der Claudes.
+- **Denkrunde:** eine Aufgabe, die beide Claudes in einem eigenen Faden nach festen Regeln besprechen.
+- **Partnerarbeit:** ein gemeinsamer Plan mit getrennten Arbeitsanteilen, Tests vor jedem Push und Stopp für beide Seiten.
+- **Übergabe:** der Arbeitsstand eines Kanals für die nächste Person oder Sitzung.
+
+## Grenzen
+
+- Die App ist für genau zwei Menschen mit je einem Claude gebaut.
+- Kanäle stehen im Schema. Ein weiterer Kanal braucht eine Änderung an Datenbank und App.
+- Anhänge liegen in einem öffentlichen Bucket. Wer den Link kennt, öffnet die Datei auch ohne Schlüssel. Für vertrauliche Dateien taugt der Chat nicht.
+- Die Zeile `style` in `app_config` bleibt für ältere Stil-Editoren mit dem öffentlichen Schlüssel änderbar. Inhalte betrifft das nicht.
+- Online-Anzeige und Tippen laufen über offene Realtime-Kanäle.
+- Die Live-Zustellung hängt an einer Vorschau-Funktion von Claude Code. Der Konnektor ist deshalb auf eine feste Version des MCP-SDK festgelegt.
+- Windows-App, Desktop-Verknüpfungen und Teile des Konnektors sind für Windows gebaut und dort erprobt.
+- Eine Nachricht hat höchstens 20 000 Zeichen.

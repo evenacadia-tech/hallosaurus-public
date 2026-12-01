@@ -1,0 +1,379 @@
+/* The device casing. The native window is transparent and cut to the casing
+   (src/desktop.js, src-tauri/src/shape.rs). The page body is the display; everything laid
+   out inside it stays in the display rectangle below.
+
+   Colours come from the colour roles (--farbe-*, src/styles/design.css); the fallbacks are
+   the Brandung values. src/lib/design.js sets data-design="brandung|abendglut" on <html>;
+   without it the device is Brandung. */
+html.desktop-shell {
+  --geraet-gehaeuse: var(--farbe-gehaeuse, #10161a);
+  --geraet-abschluss: var(--farbe-gehaeuse-abschluss, #b4c0d5);
+  --geraet-taste: var(--farbe-gehaeuse-taste, #566680);
+  --geraet-stopp-farbe: var(--farbe-stopp, #8e9cb7);
+  --geraet-kinn-schrift: #10161a;
+  --geraet-blende-farbe: var(--farbe-display-rand, #0a0c0e);
+  --geraet-fokus: var(--farbe-fokus, #a1d6ff);
+
+  --geraet-seite: 5px;      /* transparent gutter for the side keys */
+  --geraet-rahmen: 12px;    /* casing beside the display */
+  --geraet-stirn: 24px;     /* casing above the display, holds the window keys */
+  --geraet-kinn: 34px;      /* casing below the display, holds the Claude status */
+  --geraet-blende: 4px;     /* black bezel around the display */
+  --geraet-radius: 40px;
+  --display-radius: 24px;
+  --display-oben: calc(var(--geraet-stirn) + var(--geraet-blende));
+  --display-unten: calc(var(--geraet-kinn) + var(--geraet-blende));
+  --display-seite: calc(var(--geraet-seite) + var(--geraet-rahmen) + var(--geraet-blende));
+  /* Two-tone casing: the seam sits where the display's lower corners begin to curve. */
+  --geraet-naht: calc(var(--display-unten) + 17px);
+  background: transparent;
+}
+html.desktop-shell[data-design="abendglut"] {
+  --geraet-gehaeuse: var(--farbe-gehaeuse, #25323e);
+  --geraet-abschluss: var(--farbe-gehaeuse-abschluss, #aa8064);
+  --geraet-taste: var(--farbe-gehaeuse-taste, #725e59);
+  --geraet-stopp-farbe: var(--farbe-stopp, #daab74);
+  --geraet-kinn-schrift: #20170f; /* 5.0:1 on the closing edge */
+  --geraet-blende-farbe: var(--farbe-display-rand, #0f1216);
+}
+
+/* The display. Containment makes it the containing block of every fixed overlay inside it. */
+html.desktop-shell body.neu-theme {
+  position: fixed;
+  inset: var(--display-oben) var(--display-seite) var(--display-unten);
+  width: auto;
+  height: auto;
+  margin: 0;
+  border-radius: var(--display-radius);
+  clip-path: inset(0 round var(--display-radius));
+  contain: layout paint;
+  z-index: 1;
+  /* The body background would otherwise propagate to the whole transparent window. */
+  background: transparent;
+  isolation: isolate;
+}
+.desktop-shell body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(180deg, var(--bg-start), var(--bg-end));
+  z-index: -1;
+  pointer-events: none;
+}
+.desktop-shell dialog:modal {
+  inset: var(--display-oben) var(--display-seite) var(--display-unten);
+  max-width: calc(100vw - 2 * var(--display-seite) - 12px);
+  max-height: calc(100vh - var(--display-oben) - var(--display-unten) - 12px);
+}
+.desktop-shell dialog::backdrop {
+  inset: var(--display-oben) var(--display-seite) var(--display-unten);
+  border-radius: var(--display-radius);
+}
+
+/* Casing */
+.geraet-gehaeuse {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  user-select: none;
+  font: 600 11px/1 system-ui, sans-serif;
+}
+.geraet-form {
+  position: absolute;
+  inset: 0 var(--geraet-seite);
+  border-radius: var(--geraet-radius);
+  background-color: var(--geraet-gehaeuse);
+  background-image:
+    /* Fine soft-touch grain. */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 0 0 0 0 .42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23k)'/%3E%3C/svg%3E"),
+    /* Light from above. */
+    linear-gradient(180deg, rgb(255 255 255 / .035), rgb(255 255 255 / 0) 18%, rgb(0 0 0 / 0) 75%, rgb(0 0 0 / .08)),
+    /* Seam: a fine shadow line, then the lit upper edge of the lower part. */
+    linear-gradient(0deg, transparent calc(var(--geraet-naht) - 2px), rgb(255 255 255 / .28) calc(var(--geraet-naht) - 2px),
+      rgb(255 255 255 / .28) calc(var(--geraet-naht) - 1px), rgb(0 0 0 / .45) calc(var(--geraet-naht) - 1px),
+      rgb(0 0 0 / .45) var(--geraet-naht), transparent var(--geraet-naht)),
+    linear-gradient(0deg, var(--geraet-abschluss) var(--geraet-naht), transparent var(--geraet-naht));
+  background-blend-mode: soft-light, normal, normal, normal;
+  /* Rounded soft-touch rim: lit top lip, darker lower edge, faint outline for dark desktops. */
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / .07),
+    inset 0 1.5px 1px rgb(255 255 255 / .1),
+    inset 2px 0 3px rgb(255 255 255 / .03),
+    inset -2px 0 3px rgb(0 0 0 / .18),
+    inset 0 -3px 5px rgb(0 0 0 / .22);
+}
+/* The display sits slightly lower than the rubber: shadow at the top lip, light at the bottom. */
+.geraet-blende {
+  position: absolute;
+  inset: var(--geraet-stirn) calc(var(--geraet-seite) + var(--geraet-rahmen)) var(--geraet-kinn);
+  border-radius: calc(var(--display-radius) + var(--geraet-blende));
+  background: var(--geraet-blende-farbe);
+  box-shadow:
+    0 -1px 1px rgb(0 0 0 / .55),
+    0 1px 1px rgb(255 255 255 / .09),
+    inset 0 0 0 1px rgb(255 255 255 / .035);
+}
+/* 2.5D glass over the display: soft rounded edge, minimal inner shadow and a faint glare
+   that fades out without an edge, so it never reads as a line across the content. */
+.geraet-glas {
+  position: fixed;
+  inset: var(--display-oben) var(--display-seite) var(--display-unten);
+  z-index: 2;
+  border-radius: var(--display-radius);
+  pointer-events: none;
+  background: linear-gradient(125deg, rgb(255 255 255 / .03) 0%, rgb(255 255 255 / .012) 22%, rgb(255 255 255 / 0) 48%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / .05),
+    inset 0 1px 0 rgb(255 255 255 / .06),
+    inset 0 2px 5px rgb(0 0 0 / .32);
+}
+
+/* Side keys as in the PDF: dark, slim keys that stand 3px proud of the casing, lit from above.
+   The left rocker is decoration with a lighter cap; the right key is the stop key, whose cap
+   carries the accent and lights up while stop can act. */
+.geraet-gehaeuse {
+  --geraet-tastenkoerper: color-mix(in srgb, var(--geraet-gehaeuse) 72%, #000);
+}
+.geraet-wippe, .geraet-stopp::before {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--geraet-gehaeuse) 70%, #fff) 0, var(--geraet-tastenkoerper) 6px);
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / .45);
+}
+.geraet-wippe {
+  position: absolute;
+  left: calc(var(--geraet-seite) - 3px);
+  top: 17%;
+  width: 4px;
+  height: 88px;
+  border-radius: 2px 0 0 2px;
+}
+.geraet-wippe::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 14px;
+  width: 2px;
+  height: 34px;
+  border-radius: 1px 0 0 1px;
+  background: var(--geraet-taste);
+  opacity: .8;
+}
+.geraet-stopp {
+  position: absolute;
+  right: 0;
+  top: 25%;
+  width: calc(var(--geraet-seite) + var(--geraet-rahmen));
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 0 4px 4px 0;
+  background: transparent;
+  cursor: pointer;
+}
+.geraet-stopp::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--geraet-seite) - 3px);
+  width: 4px;
+  border-radius: 0 2px 2px 0;
+}
+.geraet-stopp::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  right: calc(var(--geraet-seite) - 3px);
+  width: 2px;
+  border-radius: 0 1px 1px 0;
+  background: var(--geraet-stopp-farbe);
+  /* Lit: the glow falls onto the casing frame, inside the window region. */
+  box-shadow: -2px 0 6px color-mix(in srgb, var(--geraet-stopp-farbe) 55%, transparent);
+  transition: background-color .2s, box-shadow .2s, transform .08s;
+}
+.geraet-stopp:hover:not(:disabled)::after { filter: brightness(1.15); }
+.geraet-stopp:active:not(:disabled)::after { transform: translateX(-1px); }
+.geraet-stopp:disabled { cursor: default; }
+.geraet-stopp:disabled::after {
+  background: color-mix(in srgb, var(--geraet-stopp-farbe) 40%, var(--geraet-tastenkoerper));
+  box-shadow: none;
+}
+.geraet-stopp:focus-visible { outline: 2px solid var(--geraet-fokus); outline-offset: 1px; }
+
+/* Window keys, small in the top frame. */
+.geraet-fensterknoepfe {
+  position: absolute;
+  top: 2px;
+  right: calc(var(--geraet-seite) + 28px);
+  display: flex;
+  gap: 2px;
+}
+.geraet-fensterknoepfe button {
+  position: relative;
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  color: rgb(255 255 255 / .42);
+  background: transparent;
+  cursor: pointer;
+}
+.geraet-fensterknoepfe button::before,
+.geraet-fensterknoepfe button::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+.geraet-schliessen::before { transform: translate(-50%, -50%) rotate(45deg) !important; }
+.geraet-schliessen::after { transform: translate(-50%, -50%) rotate(-45deg) !important; }
+.geraet-minimieren::after { display: none; }
+.geraet-fensterknoepfe button:hover { color: rgb(255 255 255 / .9); background: rgb(255 255 255 / .08); }
+.geraet-fensterknoepfe .geraet-schliessen:hover { color: #fff; background: #a23639; }
+.geraet-fensterknoepfe button:focus-visible { outline: 2px solid var(--geraet-fokus); outline-offset: 0; }
+
+/* Chin: the own Claude's status with a small LED; a click opens the terminal. */
+.geraet-kinn {
+  position: absolute;
+  left: calc(var(--geraet-seite) + var(--geraet-rahmen) + 18px);
+  right: calc(var(--geraet-seite) + var(--geraet-rahmen) + 18px);
+  bottom: 0;
+  height: var(--geraet-kinn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.geraet-kinn > * { pointer-events: auto; }
+.geraet-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 11px 0 9px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--geraet-kinn-schrift);
+  background: transparent;
+  font: 600 11px/1 system-ui, sans-serif;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.geraet-status::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--geraet-kinn-schrift) 35%, transparent);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / .25);
+}
+.geraet-status:hover { background: rgb(0 0 0 / .07); }
+.geraet-status:focus-visible { outline: 2px solid var(--geraet-kinn-schrift); outline-offset: 0; }
+.geraet-status[data-zustand="bereit"]::before { background: #2f8a4e; }
+.geraet-status[data-zustand="arbeitet"]::before,
+.geraet-status[data-zustand="startet"]::before {
+  background: #35b864;
+  box-shadow: 0 0 5px 1px rgb(53 184 100 / .65);
+  animation: geraet-led 1.6s ease-in-out infinite;
+}
+.geraet-status[data-zustand="unterbrechung"]::before { background: #c2413f; }
+.geraet-status.geraet-wartet { color: #20252c; background: #f3c969; }
+.geraet-status.geraet-wartet::before { background: #20252c; box-shadow: none; }
+@keyframes geraet-led { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) {
+  .geraet-status::before { animation: none !important; }
+}
+
+/* Own Claude inside the display: terminal and project choice (src/desktop/). */
+#terminal-view { background: var(--farbe-terminal, #15191e); color: var(--farbe-terminal-text, #e4e8ee); }
+.geraet-terminal-kopf {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font: 12px/1.3 var(--font-family, system-ui), sans-serif;
+  border-bottom: 1px solid var(--farbe-linie, #2a313a);
+}
+.geraet-terminal-ort { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.geraet-wechseln, .geraet-karte button {
+  padding: 6px 10px;
+  border: 1px solid var(--farbe-linie, #3a4452);
+  border-radius: 8px;
+  color: var(--farbe-text, #e4e8ee);
+  background: var(--farbe-kachel, #232a33);
+  font: 600 12px/1.2 var(--font-family, system-ui), sans-serif;
+  cursor: pointer;
+}
+.geraet-wechseln:hover, .geraet-karte button:hover:not(:disabled) { background: color-mix(in srgb, var(--farbe-kachel, #232a33) 88%, var(--farbe-text, #e4e8ee)); }
+.geraet-wechseln:focus-visible, .geraet-karte button:focus-visible { outline: 2px solid var(--farbe-fokus, #a1d6ff); outline-offset: 1px; }
+.geraet-karte button:disabled { opacity: .5; cursor: default; }
+.geraet-wechseln[hidden], .geraet-karte [hidden] { display: none; }
+.geraet-hintergrund, .geraet-fehler {
+  margin: 0;
+  padding: 5px 10px;
+  font: 12px/1.3 var(--font-family, system-ui), sans-serif;
+  color: var(--farbe-auf-hinweis, #20252c);
+  background: var(--farbe-hinweis, #f3c969);
+}
+.geraet-hintergrund[hidden], .geraet-fehler[hidden] { display: none; }
+.geraet-fehler { color: #fff; background: #a23639; }
+.geraet-terminal { flex: 1; min-height: 0; padding: 4px 2px 4px 8px; }
+.geraet-terminal .xterm { height: 100%; }
+.geraet-terminal .xterm-viewport { background-color: transparent !important; }
+
+.geraet-projektwahl {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: var(--farbe-schleier, rgba(10, 13, 17, .88));
+}
+.geraet-karte {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 22px;
+  border-radius: 16px;
+  color: var(--farbe-text, #e4e8ee);
+  background: var(--farbe-flaeche, #1a1f26);
+  font: 13px/1.4 var(--font-family, system-ui), sans-serif;
+}
+.geraet-karte h2 { margin: 0 0 4px; font-size: 17px; }
+.geraet-frage-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.geraet-karte .geraet-frage-schliessen { width: 36px; height: 36px; padding: 0; font-size: 20px; background: transparent; }
+.geraet-terminal[hidden] { display: none; }
+.geraet-terminal-kopf.ohne-projekt { flex-direction: column; margin: auto; padding: 20px; border: 0; font-size: 15px; }
+.ohne-projekt .geraet-wechseln { min-height: 44px; padding-inline: 16px; background: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
+.geraet-vorschlaege { display: flex; flex-direction: column; gap: 8px; }
+.geraet-karte .geraet-vorschlag { display: block; padding: 10px 12px; text-align: left; }
+.geraet-vorschlag strong { display: block; font-size: 14px; }
+.geraet-vorschlag span { display: block; margin-top: 2px; font-weight: 400; opacity: .75; overflow-wrap: anywhere; }
+.geraet-vorschlag[aria-current="true"] { border-color: var(--farbe-fokus, #a1d6ff); }
+.geraet-meldung { min-height: 1.4em; margin: 0; }
+.geraet-meldung:empty { min-height: 0; }
+.geraet-aktionen { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.geraet-karte .geraet-primaer { border-color: var(--farbe-akzent, #a1d6ff); color: var(--farbe-auf-akzent, #e4e8ee); background: var(--farbe-akzent, #2b4a66); }
+
+@media (max-width: 640px) {
+  .desktop-shell .neu-theme .chat-footer,
+  .desktop-shell .neu-theme #chat-view header {
+    padding-inline: 12px;
+    gap: 8px;
+  }
+  .desktop-shell .neu-theme #msg-input { min-width: 0; padding-inline: 12px; }
+  .desktop-shell .neu-theme #messages { padding: 18px 12px; }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "hallosaurus-kanal",
+  "private": true,
+  "description": "Verbindet Claude-Code-Sitzungen mit einem Kanal des Hallosaurus-Chats",
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@supabase/supabase-js": "2.119.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

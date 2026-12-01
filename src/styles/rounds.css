@@ -1,0 +1,45 @@
+#round-sources, .round-box { border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+#round-sources summary, .round-box summary { cursor: pointer; font-weight: 650; }
+#round-sources[open] > :not(summary), .round-box .round-passage { margin-top: 12px; }
+#round-use-case { justify-self: start; }
+#round-form .round-check { display: flex; align-items: start; gap: 9px; line-height: 1.4; }
+#round-form .round-check input { width: auto; margin-top: 2px; }
+#round-head-status:not(:empty) { margin-inline-start: auto; }
+#round-briefing:not(:empty) { display: grid; gap: 12px; margin-bottom: 16px; }
+.round-result h3 { font-size: 17px; }
+.round-result h3:not(:first-child) { margin-top: 12px; }
+.round-passage { min-width: 0; display: grid; justify-items: start; gap: 5px; }
+.round-passage strong { font-size: 13px; color: var(--ink-dim); }
+.round-passage p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; }
+.round-passage button { margin-top: 4px; }
+#thread-messages .msg-row:focus { outline: 2px solid var(--kanal); outline-offset: 2px; }
+#rounds-view #round-stage { --stage-size: 30px; width: min(1120px, calc(100vw - 20px)); }
+.stage-tools, .stage-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.stage-tools { justify-content: space-between; margin-bottom: 20px; }
+.stage-tools label { display: flex; gap: 10px; align-items: center; }
+.stage-tools input { width: 90px; }
+#round-stage-title { font-size: clamp(25px, 5vw, 50px); margin: 6px 0 18px; }
+#round-stage-content, #round-blind-content { display: grid; gap: 16px; }
+#round-stage-content .round-passage p { font-size: var(--stage-size); line-height: 1.35; }
+#round-stage-content .round-passage strong { font-size: max(15px, calc(var(--stage-size) * .6)); }
+.stage-pager { margin-top: 24px; justify-content: space-between; }
+#rounds-view #round-blind { width: min(700px, calc(100vw - 24px)); }
+#round-blind-content fieldset { min-width: 0; border: 1px solid var(--border); padding: 12px; border-radius: 10px; display: grid; gap: 10px; }
+#round-blind-content legend { padding-inline: 5px; font-weight: 700; }
+#round-blind-content .round-answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  #round-dialog .round-limits { grid-template-columns: minmax(0,1fr); }
+  .stage-tools { gap: 6px; }
+  #rounds-view .workspace-toolbar h2 { width: 100%; }
+  .neu-theme #rounds-view > .workspace-heading:has(#round-head-status:not(:empty)) {
+    height: auto !important;
+    min-height: max(44px, calc(var(--header-height, 80px) - 32px));
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  #round-head-status:not(:empty) {
+    flex: 1 1 10em; min-width: 0; padding-block: 4px;
+    color: var(--ink-dim); font-weight: 500; text-align: end; overflow-wrap: anywhere;
+  }
+  #rounds-view .workspace-heading h1 { flex-shrink: 0; }
+}

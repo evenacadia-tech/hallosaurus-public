@@ -1,0 +1,396 @@
+/* 
+   Hallosaurus: Electric Neumorphic Theme (DYNAMIC SYSTEM)
+   DNA: Favorite Music App Figma (6U72EAZ9gz7e1pNlLHLS4U)
+*/
+
+
+/* --- Global Overrides --- */
+body.neu-theme {
+  background: linear-gradient(180deg, var(--bg-start) 0%, var(--bg-end) 100%);
+  color: var(--ink);
+  font-family: var(--font-family), sans-serif;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* View-Specific Contrast Logic */
+body.view-chat {
+  --ink: var(--chat-ink);
+}
+
+#bg-canvas {
+  display: block;
+  z-index: 0;
+}
+
+/* --- FX Layers --- */
+#bg-dodge {
+  background: radial-gradient(circle at 50% 40%, rgba(255,255,255,0.8), transparent 60%);
+  mix-blend-mode: color-dodge;
+  pointer-events: none;
+}
+
+#bg-shadow {
+  background: radial-gradient(circle at center, transparent 25%, rgba(0,0,0,0.9) 100%);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+#bg-temp {
+  background: linear-gradient(180deg, rgba(255, 160, 0, 0.4), rgba(0, 100, 255, 0.4));
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+#bg-diff {
+  background: hsl(0, 0%, 25%);
+  mix-blend-mode: difference;
+  pointer-events: none;
+}
+
+#bg-hshift {
+  background: var(--person-a);
+  mix-blend-mode: hue;
+  pointer-events: none;
+}
+
+/* --- Sidebar (The Control Tower) --- */
+.neu-theme .sidebar {
+  background: var(--sidebar-bg);
+  backdrop-filter: var(--sidebar-blur);
+  border-right: 1px solid rgba(255,255,255,0.03);
+  box-shadow: 10px 0 30px rgba(0,0,0,0.5);
+  padding: 20px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: var(--sidebar-width) !important;
+  flex-shrink: 0;
+  z-index: 20 !important; /* Above header/footer shadows */
+}
+
+.neu-theme .logo {
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--accent-blue);
+  text-shadow: 0 0 10px var(--accent-glow);
+  margin-bottom: 20px;
+  text-transform: uppercase;
+  writing-mode: horizontal-tb !important;
+  transform: none !important;
+  letter-spacing: 1.5px;
+}
+
+.neu-theme .nav-btn {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: var(--nav-btn-bg, linear-gradient(145deg, #3e464d, #1d1f23));
+  box-shadow: var(--shadow-btn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-dim);
+  transition: all 0.3s var(--ease-physical);
+  border: 1px solid rgba(255,255,255,0.05);
+  margin: 4px 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.neu-theme .nav-btn.active {
+  color: var(--accent-blue);
+  box-shadow: var(--shadow-inset);
+  transform: scale(0.95);
+}
+
+.neu-theme .nav-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.neu-theme .nav-btn:hover:not(.active) {
+  transform: translateY(-2px);
+  box-shadow: 8px 8px 16px rgba(0,0,0,0.5), -6px -6px 16px var(--shadow-light);
+}
+
+/* --- Header (Physical Bezel) --- */
+.neu-theme header {
+  background: var(--header-bg);
+  backdrop-filter: var(--header-blur);
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  padding: 0 40px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  height: var(--header-height) !important;
+  z-index: 10 !important;
+  position: relative;
+}
+
+.neu-theme .presence-name {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  color: var(--accent-blue);
+  text-shadow: 0 0 10px var(--accent-glow);
+}
+
+.neu-theme .presence-status {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  opacity: 0.8;
+  color: var(--ink-dim);
+  background: rgba(0,0,0,0.2);
+  padding: 4px 10px;
+  border-radius: 10px;
+  box-shadow: var(--shadow-inset);
+}
+
+/* --- Messages Area --- */
+.neu-theme #messages {
+  background: transparent;
+  padding: 30px 40px;
+  gap: 25px;
+  z-index: 1;
+}
+
+.neu-theme .msg-row {
+  border: none !important;
+  display: flex !important;
+  gap: 20px !important;
+  align-items: flex-start !important;
+  max-width: 85% !important;
+  background: transparent !important; /* Force transparency on the container */
+  box-shadow: none !important; /* Kill the ghost square shadow */
+  padding: 0 !important;
+  margin-bottom: 25px !important;
+}
+
+.neu-theme .msg-row.person-a, 
+.neu-theme .msg-row.person-a {
+  margin-left: auto;
+  flex-direction: row-reverse !important;
+}
+
+.neu-theme .msg-row.person-b {
+  margin-right: auto;
+  flex-direction: row !important;
+}
+
+/* Avatar Bezel */
+.neu-theme .msg-avatar {
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  padding: 5px;
+  background: var(--nav-btn-bg, linear-gradient(145deg, #3e464d, #1d1f23));
+  box-shadow: var(--shadow-btn);
+  flex-shrink: 0;
+  position: relative;
+}
+
+.neu-theme .msg-avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #2a2d32, #171717);
+  border: 2px solid #111;
+  box-shadow: inset 0px 2px 4px rgba(255,255,255,0.1), inset 0px -2px 4px rgba(0,0,0,0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+/* Specific Avatar Colors */
+.msg-row.person-b .msg-avatar-inner {
+  color: var(--person-b) !important;
+  text-shadow: 0 0 10px rgba(72, 112, 160, 0.4);
+}
+
+.msg-row.person-a .msg-avatar-inner,
+.msg-row.person-a .msg-avatar-inner {
+  color: var(--person-a) !important;
+  text-shadow: 0 0 10px rgba(160, 120, 64, 0.4);
+}
+
+.neu-theme .msg-avatar::after {
+  content: '';
+  position: absolute;
+  top: 5px; left: 5px; right: 5px; bottom: 5px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255,255,255,0.15) 0%, rgba(255,255,255,0) 50%);
+  pointer-events: none;
+}
+
+/* Bubble Logic */
+.neu-theme .msg-content {
+  padding: 18px 24px;
+  border-radius: var(--radius);
+  transition: all 0.3s var(--ease-physical);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.neu-theme .msg-row.person-a .msg-content,
+.neu-theme .msg-row.person-a .msg-content {
+  background: var(--bubble-bg-a, linear-gradient(145deg, #3e464d, #1d1f23));
+  box-shadow: var(--neu-bubble);
+  border-top-right-radius: 4px;
+  align-items: flex-end;
+}
+
+.neu-theme .msg-row.person-b .msg-content {
+  background: var(--bubble-bg-b, var(--surface-dark));
+  box-shadow: var(--neu-bubble);
+  border-top-left-radius: 4px;
+  align-items: flex-start;
+}
+
+.neu-theme .msg-sender {
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 4px;
+}
+
+.msg-row.person-b .msg-sender { color: var(--person-b); }
+.msg-row.person-a .msg-sender, .msg-row.person-a .msg-sender { color: var(--person-a); }
+
+.neu-theme .msg-text {
+  font-weight: var(--message-weight, 400);
+  font-size: var(--message-size, 14px);
+  line-height: 1.6;
+}
+
+.neu-theme .msg-time {
+  font-size: 10px;
+  color: var(--ink-muted);
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+/* --- Footer (The Well) --- */
+.neu-theme .chat-footer {
+  background: var(--footer-bg);
+  backdrop-filter: var(--footer-blur);
+  border-top: 1px solid rgba(255,255,255,0.03);
+  padding: 0 40px;
+  display: flex;
+  gap: 15px;
+  align-items: center;
+  min-height: var(--footer-height);
+  z-index: 10 !important;
+}
+
+.neu-theme #msg-input {
+  flex: 1; min-width: 0; field-sizing: content; resize: none;
+  line-height: 20px; max-height: calc(4lh + 26px); overflow-y: auto;
+  background: #121212;
+  box-shadow: var(--shadow-well);
+  border: 1px solid rgba(255,255,255,0.02);
+  border-radius: 30px;
+  padding: 12px 24px;
+  color: var(--ink);
+  font-family: var(--font-family);
+  font-size: 14px;
+  outline: none;
+}
+
+/* The input well and, in a dark theme, the human bubbles are dark (Claude messages are see-through
+   and keep the page ink), so their text stays light whatever
+   the shared font colour says; a dark custom ink made it black on black (23 November 2026).
+   shortcut: in a light theme the bubble gradient ends near the page colour (engine.js, bubbleDark);
+   derive the bubble ink from that lightness if a light theme is ever used. */
+.neu-theme .msg-row:not(.claude) .msg-content { --ink: #ffffff; --ink-dim: #ecebe6; --ink-muted: #c4c2bc; --white: #1a1a1a; }
+.neu-theme #msg-input { --ink: #ffffff; --ink-muted: #9a988f; }
+
+.neu-theme .chat-btn {
+  background: linear-gradient(145deg, var(--person-a), var(--person-a-dark));
+  box-shadow: var(--shadow-btn);
+  border-radius: 50%;
+  width: 45px;
+  height: 45px;
+  border: none;
+  color: white;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-size: 9px;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-physical);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.neu-theme .chat-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 8px 8px 20px rgba(0,0,0,0.6), -6px -6px 20px var(--accent-glow);
+}
+
+.neu-theme .chat-btn:active {
+  box-shadow: inset 4px 4px 10px rgba(0,0,0,0.5);
+  transform: scale(0.95);
+}
+
+.neu-theme .attach-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--nav-btn-bg, linear-gradient(145deg, #3e464d, #1d1f23));
+  box-shadow: var(--shadow-btn);
+  border: 1px solid rgba(255,255,255,0.05);
+  color: var(--ink-dim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s var(--ease-physical);
+}
+
+.neu-theme .attach-btn:active {
+  box-shadow: var(--shadow-inset);
+}
+
+/* --- Scrollbar Customization --- */
+.neu-theme *::-webkit-scrollbar {
+  width: 8px;
+}
+
+.neu-theme *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.neu-theme *::-webkit-scrollbar-thumb {
+  background: rgba(255,255,255,0.05);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.neu-theme *::-webkit-scrollbar-thumb:hover {
+  background: rgba(255,255,255,0.1);
+}
+
+/* Claude messages: on their human's side, marked by a dashed outline and a star avatar */
+.msg-row.claude .msg-avatar-inner { font-size: 18px; }
+.neu-theme .msg-row.claude .msg-content {
+  background: rgba(255,255,255,0.02);
+  box-shadow: none;
+  outline: 1px dashed var(--person-a-border);
+  outline-offset: -1px;
+}
+.neu-theme .msg-row.claude.person-b .msg-content { outline-color: var(--person-b-border); }
+.neu-theme .msg-row.claude .msg-text { font-size: calc(var(--message-size, 14px) - 1px); }

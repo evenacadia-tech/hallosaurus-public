@@ -1,0 +1,27 @@
+{
+  "name": "hallosaurus",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test tests/*.test.mjs",
+    "build:desktop": "node scripts/desktop-build.mjs",
+    "preview": "vite preview",
+    "build:einzeln": "node scripts/einzeldatei.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "playwright-core": "1.65.1",
+    "vite": "^6.3.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "@supabase/supabase-js": "^2.49.0",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/addon-unicode11": "0.9.0",
+    "@xterm/xterm": "6.0.0"
+  }
+}

@@ -1,0 +1,2 @@
+[functions.deutschlehrer]
+verify_jwt = false # The scheduled caller authenticates with its dedicated job secret.

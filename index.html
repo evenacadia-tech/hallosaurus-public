@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="de" data-design="brandung" data-modus="dunkel">
+<head>
+  <meta charset="UTF-8">
+  <link rel="license" href="/src/assets/fonts/OFL.txt">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hallosaurus</title>
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0a0a12">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+</head>
+<body class="neu-theme">
+
+<!-- Background layers — behind everything, mood-reactive -->
+<div id="bg-canvas">
+  <div class="bg-layer" id="bg-deep"></div>
+  <div class="bg-layer" id="bg-l1"></div>
+  <div class="bg-layer" id="bg-l2"></div>
+  <div class="bg-layer" id="bg-temp"></div>
+  <div class="bg-layer" id="bg-dodge"></div>
+  <div class="bg-layer" id="bg-shadow"></div>
+  <div class="bg-layer" id="bg-diff"></div>
+  <div class="bg-layer" id="bg-hshift"></div>
+  <div class="bg-layer" id="bg-depth"></div>
+</div>
+
+<!-- Status bar inside the display, above every app (plan, phase 4; PDF page 2) -->
+<div class="statusleiste" id="statusleiste" lang="de">
+  <span class="status-anwesenheit"><span class="presence-dot" id="dot"></span><span class="presence-name" id="other-label"></span><span class="presence-status" id="online-status">offline</span></span>
+  <button type="button" class="status-claude" id="status-claude"><span class="status-claude-punkt" aria-hidden="true"></span><span id="status-claude-text"></span></button>
+</div>
+
+<template id="app-back-template"><button type="button" class="app-back" aria-label="Zurück" title="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5-7 7 7 7M4 12h16"/></svg></button></template>
+
+<!-- Project switch: Chat, Denkrunde, Tresor and Stil-Sammlung show the chosen project -->
+<nav class="kanaele" id="kanaele" aria-label="Projekte">
+  <div class="kanaele-titel">Projekte</div>
+  <div class="kanal-liste" id="kanal-liste"></div>
+</nav>
+
+<!-- Main panel -->
+<div class="main">
+  <div class="view-container">
+
+    <!-- Home menu (PDF page 2): two widgets and nine apps in a 3×3 grid; the first five stand where
+         the template has them -->
+    <section class="view home" id="home-view" aria-labelledby="home-title" lang="de">
+      <h1 class="home-titel" id="home-title"><span class="home-logo" aria-hidden="true"></span><span>Hallosaurus</span></h1>
+      <div class="widgets">
+        <article class="widget" id="widget-status" aria-labelledby="widget-status-titel">
+          <h2 id="widget-status-titel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>Status</h2>
+          <div class="widget-zeile"><span class="widget-wer" id="widget-eigener-name">Dein Claude</span><span class="widget-online" id="widget-eigener-online">–</span><span class="widget-was" id="widget-eigener">nur Windows-App</span></div>
+          <div class="widget-zeile"><span class="widget-wer" id="widget-anderer-name">Claude des anderen</span><span class="widget-online" id="widget-anderer-online">Unbekannt</span><span class="widget-was" id="widget-anderer" hidden></span></div>
+        </article>
+        <article class="widget" id="widget-entscheidung" aria-labelledby="widget-entscheidung-titel">
+          <h2 id="widget-entscheidung-titel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Letzte Entscheidung</h2>
+          <button type="button" class="widget-text" id="widget-entscheidung-text" title="Im Tresor öffnen" disabled>Noch keine.</button>
+        </article>
+      </div>
+      <nav class="app-raster" aria-label="Apps">
+    <button type="button" class="app-icon" id="nav-chat" data-app-label="Chat">
+      <span class="app-kachel"><span class="app-glyph" data-glyph="chat" aria-hidden="true"></span><span class="badge" id="chat-badge"></span></span><span class="app-name">Chat</span>
+    </button>
+    <button type="button" class="app-icon" id="nav-rounds" data-app-label="Denkrunde">
+      <span class="app-kachel"><span class="app-glyph" data-glyph="denkrunde" aria-hidden="true"></span></span><span class="app-name">Denkrunde</span>
+    </button>
+    <button type="button" class="app-icon" id="nav-work" data-app-label="Partnerarbeit">
+      <span class="app-kachel"><span class="app-glyph" data-glyph="partnerarbeit" aria-hidden="true"></span></span><span class="app-name">Partnerarbeit</span>
+    </button>
+    <button type="button" class="app-icon" id="nav-handoff" data-app-label="Übergabe">
+      <span class="app-kachel"><span class="app-glyph" data-glyph="uebergabe" aria-hidden="true"></span></span><span class="app-name">Übergabe</span>
+    </button>
+    <button type="button" class="app-icon" id="nav-writing" data-app-label="Stil-Sammlung">
+      <span class="app-kachel"><span class="app-glyph" data-glyph="stil-sammlung" aria-hidden="true"></span><span id="writing-count" hidden></span></span><span class="app-name">Stil-Sammlung</span>
+    </button>
+    <button type="button" class="app-icon" id="nav-tresor" data-app-label="Tresor">
+      <span class="app-kachel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.8V7.5M12 16.5v-1.3"/></svg><span id="vault-badge" hidden></span></span><span class="app-name">Tresor</span>
+    </button>
+    <button type="button" class="app-icon" id="nav-editor" data-app-label="Stil-Editor">
+      <span class="app-kachel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1 0 1.6-.7 1.6-1.5 0-.5-.2-.8-.5-1.1-.3-.3-.4-.6-.4-1 0-.9.7-1.6 1.6-1.6h1.7a4.8 4.8 0 0 0 4.8-4.8c0-3.8-3.8-7-8.8-7z"/><circle cx="7.6" cy="11.3" r="1"/><circle cx="10.6" cy="7.6" r="1"/><circle cx="15.2" cy="8.2" r="1"/></svg></span><span class="app-name">Stil-Editor</span>
+    </button>
+    <button type="button" class="app-icon" id="nav-terminal" data-app-label="Terminal">
+      <span class="app-kachel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7 9.5l3 2.5-3 2.5M12.5 15H17"/></svg><span class="badge" id="terminal-badge"></span></span><span class="app-name">Terminal</span>
+    </button>
+    <button type="button" class="app-icon" id="nav-settings" data-app-label="Einstellungen">
+      <span class="app-kachel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-linejoin="round" d="m10.5 2-.6 2.4-1.7.7-2.1-1.2-2.1 2.1 1.2 2.1-.7 1.7-2.5.7v3l2.5.6.7 1.7-1.2 2.1 2.1 2.1 2.1-1.2 1.7.7.6 2.5h3l.6-2.5 1.7-.7 2.1 1.2 2.1-2.1-1.2-2.1.7-1.7 2.5-.6v-3l-2.5-.7-.7-1.7 1.2-2.1-2.1-2.1-2.1 1.2-1.7-.7-.6-2.4z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="app-name">Einstellungen</span>
+    </button>
+      </nav>
+    </section>
+
+    <!-- Chat view -->
+    <div class="view hidden" id="chat-view" aria-labelledby="chat-title">
+      <header class="workspace-heading"><h1 id="chat-title">Chat</h1></header>
+      <div id="messages"></div>
+      <div id="typing-indicator"></div>
+      <div id="attachment-preview" aria-label="Anhang zum Entwurf" hidden>
+        <img alt="" hidden><span class="attachment-name"></span><button type="button" id="remove-attachment">Entfernen</button>
+      </div>
+      <div id="upload-status" role="status"></div>
+      <div class="chat-footer">
+        <input type="file" id="file-input" accept="image/*,application/pdf,text/plain,.md,.markdown,.zip" style="display:none">
+        <div class="chat-feld">
+        <button type="button" class="attach-btn" id="attach-btn" title="Datei anhängen" aria-label="Datei anhängen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <textarea id="msg-input" rows="1" autocomplete="off" placeholder="Nachricht schreiben …" aria-label="Nachricht" aria-keyshortcuts="Enter Shift+Enter"></textarea>
+        <button type="button" class="chat-btn" id="send-btn" title="Senden" aria-label="Senden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+        </div>
+      </div>
+      <div class="workspace"><dialog id="source-dialog" aria-labelledby="source-title"><h2 id="source-title">Chatnachricht</h2>
+        <div id="source-content" role="status"></div><div class="workspace-actions"><button type="button" data-dismiss>Schließen</button></div>
+      </dialog></div>
+    </div>
+
+    <section class="view workspace hidden" id="tresor-view" aria-labelledby="vault-title" lang="de">
+      <header class="workspace-heading">
+        <h1 id="vault-title">Tresor</h1>
+      </header>
+      <div class="workspace-scroll">
+        <div class="workspace-width">
+          <nav class="vault-tabs" aria-label="Tresorbereiche">
+            <button type="button" data-group="pending" aria-pressed="true">Zu prüfen</button>
+            <button type="button" data-group="accepted" aria-pressed="false">Im Tresor</button>
+            <button type="button" data-group="archive" aria-pressed="false">Archiv</button>
+          </nav>
+          <div class="vault-tools">
+            <label class="vault-search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><input type="search" id="vault-search" aria-label="Einträge durchsuchen" placeholder="Einträge durchsuchen"></label>
+            <button type="button" id="vault-notifications" hidden>Desktop-Hinweise aktivieren</button>
+            <button type="button" id="vault-export" title="Einträge des Kanals als Markdown herunterladen">Exportieren</button>
+          </div>
+          <p id="vault-status" role="status"></p>
+          <div id="vault-list" class="workspace-list"></div>
+          <details id="vault-history" hidden>
+            <summary></summary>
+            <div id="returned-entries" class="workspace-list"></div>
+          </details>
+        </div>
+      </div>
+      <dialog id="decision-dialog" aria-labelledby="decision-title">
+        <form id="decision-form">
+          <h2 id="decision-title"></h2>
+          <label><span id="reason-label"></span><textarea id="decision-reason" required maxlength="2000" rows="3"></textarea></label>
+          <p id="decision-error" role="status"></p>
+          <div class="workspace-actions"><button type="button" data-dismiss>Zurück</button><button class="primary" id="decision-confirm" type="submit"></button></div>
+        </form>
+      </dialog>
+    </section>
+
+    <section class="view workspace hidden" id="writing-view" aria-labelledby="writing-title">
+      <header class="workspace-heading"><h1 id="writing-title">Stil-Sammlung</h1></header>
+      <div class="workspace-scroll"><div class="workspace-width">
+        <div class="workspace-toolbar">
+          <div class="vault-tabs" aria-label="Stilbeispiele filtern">
+            <button type="button" data-writing-filter="offen" aria-pressed="true">In Arbeit</button>
+            <button type="button" data-writing-filter="angenommen" aria-pressed="false">Angenommen</button>
+            <button type="button" data-writing-filter="verworfen" aria-pressed="false">Verworfen</button>
+          </div>
+          <div class="workspace-actions"><button type="button" id="writing-reload">Aktualisieren</button>
+            <button type="button" id="writing-new">Textstelle aufnehmen</button>
+            <button type="button" class="primary" id="writing-api-new">Deutschlehrer per API</button></div>
+        </div>
+        <p id="writing-stats" class="workspace-detail" hidden></p>
+        <p role="status" id="writing-status"></p>
+        <div id="writing-cards" class="workspace-list"></div>
+        <button type="button" id="writing-more" hidden>Ältere Textstellen laden</button>
+      </div></div>
+      <dialog id="writing-dialog" aria-labelledby="writing-dialog-title"><form id="writing-form">
+        <h2 id="writing-dialog-title">Textstelle aufnehmen</h2>
+        <label>Fundstelle<input name="source" required maxlength="400" placeholder="Dokument und Absatz"></label>
+        <label>Dokumentstand<input name="version" required maxlength="150" placeholder="Datum oder Version"></label>
+        <label>Original<textarea name="excerpt" required maxlength="5000" rows="4"></textarea></label>
+        <label>Textart<select name="genre"><option>Kundenhandout</option><option>Projektchat</option><option>Sonstiger Text</option></select></label>
+        <label>Zielgruppe<input name="audience" required maxlength="150" placeholder="Für wen ist der Text?"></label>
+        <label>Bearbeitung<select name="method" aria-describedby="writing-method-note">
+          <option value="gegenlese">Gegenlese durch die beiden Projektsitzungen</option>
+          <option value="api">Deutschlehrer per Claude-API</option>
+          <option value="vergleich">Claude-API und Projektsitzungen verdeckt vergleichen</option>
+        </select></label>
+        <p id="writing-method-note" class="workspace-detail" hidden>Der Tageslauf sendet den ausgewählten Absatz mit Textart und Zielgruppe an die Claude-API.</p>
+        <p id="writing-error" role="status"></p>
+        <div class="workspace-actions"><button type="button" data-dismiss>Zurück</button><button class="primary" type="submit" id="writing-submit">Aufnehmen</button></div>
+      </form></dialog>
+    </section>
+    <section class="view workspace hidden" id="rounds-view" aria-labelledby="rounds-title" lang="de">
+      <header class="workspace-heading">
+        <h1 id="rounds-title">Denkrunde</h1>
+        <span id="round-head-status" class="workspace-wait" aria-live="polite"></span>
+      </header>
+      <div class="workspace-scroll" id="rounds-scroll">
+        <div class="workspace-width">
+          <p id="rounds-status" role="status"></p>
+          <div id="rounds-overview">
+            <div class="workspace-toolbar"><div class="workspace-actions">
+              <button type="button" id="round-new" class="primary">Neue Denkrunde</button>
+              <button type="button" id="round-blind-list">Blindproben</button>
+            </div></div>
+            <div id="round-list" class="workspace-list"></div>
+            <button type="button" id="round-rehearse">Rückruffall proben</button>
+          </div>
+          <div id="round-detail" hidden>
+            <article class="workspace-card" id="round-summary"></article>
+            <section id="round-briefing" aria-label="Auftrag und Ergebnis"></section>
+            <div id="thread-messages" aria-label="Nachrichten im Faden"></div>
+            <form id="thread-form">
+              <label for="thread-input">Nachricht im Faden</label>
+              <textarea id="thread-input" rows="2" maxlength="20000" required></textarea>
+              <button type="submit" class="primary">Senden</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <dialog id="round-dialog" aria-labelledby="new-round-title">
+        <form id="round-form">
+          <h2 id="new-round-title">Neue Denkrunde</h2>
+          <button type="button" id="round-use-case">Rückruffall einsetzen</button>
+          <label>Aufgabe<textarea name="task" rows="3" maxlength="20000" required></textarea></label>
+          <label>Was soll herauskommen?<select name="goal">
+            <option value="ideen">Ideen finden</option>
+            <option value="loesung">Eine Lösung finden</option>
+            <option value="pruefung">Etwas prüfen</option>
+          </select></label>
+          <p id="round-instructions" class="workspace-detail"></p>
+          <label class="round-check"><input name="changeProof" type="checkbox">Im Ergebnis die Änderung oder Bestätigung der ersten Fassung belegen</label>
+          <label>Kriterien in ihrer Reihenfolge<textarea name="criteria" rows="2" maxlength="2000"></textarea></label>
+          <label>Wie sollen die beiden arbeiten?<select name="mode">
+            <option value="frei">Freie Diskussion</option>
+            <option value="pro_contra">Pro und Contra</option>
+            <option value="erst_allein">Erst jeder allein, dann vergleichen</option>
+          </select></label>
+          <details id="round-sources" hidden>
+            <summary>Zwei getrennte Fallnotizen mitgeben</summary>
+            <p class="workspace-detail">Jeder Claude liest zuerst seine eigene Notiz. Nach beiden Erstbeiträgen sehen beide die zwei Quellen. Ihr beide könnt sie jederzeit einsehen.</p>
+            <label><span id="source-a-label">Für den ersten Claude</span><textarea name="sourceA" rows="3" maxlength="6000"></textarea></label>
+            <label><span id="source-b-label">Für den zweiten Claude</span><textarea name="sourceB" rows="3" maxlength="6000"></textarea></label>
+          </details>
+          <div class="round-limits">
+            <label>Mindestens (Runden)<input name="minimum" type="number" min="1" max="50" value="1" required></label>
+            <label>Höchstens (Runden)<input name="maximum" type="number" min="1" max="50" value="10" required></label>
+          </div>
+          <label>Ende (optional)<input name="deadline" type="datetime-local"></label>
+          <p id="round-form-error" role="status"></p>
+          <div class="workspace-actions"><button type="button" data-dismiss>Zurück</button><button type="submit" class="primary">Runde starten</button></div>
+        </form>
+      </dialog>
+      <dialog id="round-stage" aria-labelledby="round-stage-title">
+        <div class="stage-tools"><span class="workspace-channel"></span><label>Schriftgröße <input type="range" id="stage-font" min="20" max="48" value="30"></label><button type="button" data-dismiss>Schließen</button></div>
+        <p class="workspace-meta" id="round-stage-meta"></p>
+        <h2 id="round-stage-title" tabindex="-1"></h2>
+        <div id="round-stage-content"></div>
+        <div class="stage-pager"><button type="button" id="stage-prev">Zurück</button><span id="stage-page" aria-live="polite"></span><button type="button" id="stage-next">Weiter</button></div>
+      </dialog>
+      <dialog id="round-blind" aria-labelledby="round-blind-title">
+        <div class="workspace-toolbar"><h2 id="round-blind-title">Blindproben</h2><button type="button" data-dismiss>Schließen</button></div>
+        <div id="round-blind-content"></div>
+        <p id="round-blind-status" role="status"></p>
+      </dialog>
+      <dialog id="cancel-dialog" aria-labelledby="cancel-title">
+        <form id="cancel-form">
+          <h2 id="cancel-title">Denkrunde abbrechen?</h2>
+          <p>Der Faden bleibt lesbar. Die Claudes können keinen Vorschlag mehr aus dieser Runde einreichen.</p>
+          <p id="cancel-error" role="status"></p>
+          <div class="workspace-actions"><button type="button" data-dismiss>Weiter diskutieren</button><button type="submit">Runde abbrechen</button></div>
+        </form>
+      </dialog>
+    </section>
+    <section class="view workspace hidden" id="settings-view" aria-labelledby="settings-title" lang="de">
+      <header class="workspace-heading"><h1 id="settings-title">Einstellungen</h1></header>
+      <div class="workspace-scroll"><div class="workspace-width">
+        <fieldset class="einstellung" id="design-wahl">
+          <legend>Design</legend>
+          <label class="design-karte"><input type="radio" name="design" value="brandung"><span class="design-muster" data-muster="brandung" aria-hidden="true"><span></span></span><span class="design-text"><strong>Brandung</strong></span></label>
+          <label class="design-karte"><input type="radio" name="design" value="abendglut"><span class="design-muster" data-muster="abendglut" aria-hidden="true"><span></span></span><span class="design-text"><strong>Abendglut</strong></span></label>
+        </fieldset>
+        <fieldset class="einstellung" id="modus-wahl">
+          <legend>Display</legend>
+          <label class="modus-karte"><input type="radio" name="modus" value="hell"><span>Hell</span></label>
+          <label class="modus-karte"><input type="radio" name="modus" value="dunkel"><span>Dunkel</span></label>
+        </fieldset>
+        <p class="workspace-detail">Gilt nur für dieses Gerät.</p>
+        <section class="einstellung" id="werkzeuge" aria-labelledby="werkzeuge-titel">
+          <h2 id="werkzeuge-titel">Werkzeuge</h2>
+          <div class="workspace-actions">
+            <button type="button" id="nav-compositor">Compositor starten</button>
+            <button type="button" id="nav-map">Arbeitsplatzkarte</button>
+            <button type="button" id="nav-debate">Debattierwerkzeug</button>
+            <button type="button" id="nav-extensions">Erweiterungen</button>
+            <button type="button" id="nav-cheatsheet">Spickzettel</button>
+          </div>
+        </section>
+      </div></div>
+    </section>
+
+    <!-- Style editor inside the display (src/editor/index.js); editor.html stays a standalone page -->
+    <section class="view hidden" id="editor-view" aria-labelledby="editor-view-title" lang="de">
+      <header class="workspace-heading"><h1 id="editor-view-title">Stil-Editor</h1></header>
+      <div class="editor-flaeche" id="editor-flaeche"></div>
+    </section>
+
+    <section class="view workspace hidden" id="work-view" aria-labelledby="work-heading">
+      <header class="workspace-heading"><h1 id="work-heading">Partnerarbeit</h1></header>
+      <nav class="work-tabs" aria-label="Arbeitsbereiche"></nav>
+      <div class="workspace-scroll"><div class="workspace-width"><p class="work-feedback" role="status"></p><div class="work-body"></div></div></div>
+    </section>
+
+    <!-- Terminal: the device (src/desktop.js) fills this view and keeps its terminal alive -->
+    <section class="view hidden" id="terminal-view" aria-label="Terminal" lang="de">
+      <header class="workspace-heading"><h1 id="terminal-title">Terminal</h1></header>
+      <p class="terminal-hinweis">Terminal nur in der Windows-App.</p>
+    </section>
+  </div>
+</div>
+
+<!-- Home bar: back to the home menu from every app -->
+<nav class="home-leiste" aria-label="Gerät">
+  <button type="button" class="home-knopf" id="nav-home" aria-label="Hauptmenü" title="Hauptmenü"><span aria-hidden="true"></span></button>
+</nav>
+
+<div id="identity-overlay" lang="de">
+  <div class="identity-card">
+    <h2 id="identity-title">Hallosaurus</h2>
+    <form id="identity-form" aria-labelledby="identity-title">
+      <input id="identity-key" type="password" autocomplete="off" spellcheck="false" placeholder="Schlüssel" aria-label="Schlüssel">
+      <button class="identity-btn" type="submit">Anmelden</button>
+    </form>
+    <div id="identity-error"></div>
+  </div>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+<script>if('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => { if(r.scope.endsWith('/')) r.unregister(); })).catch(() => {});</script>
+</body>
+</html>

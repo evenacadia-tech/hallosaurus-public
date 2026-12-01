@@ -1,0 +1,251 @@
+/* === Standalone Editor Window === */
+/* Colours come from the device roles (design.css), so the editor reads well on the light and
+   the dark display alike. */
+#editor-app {
+  position: relative; z-index: 1;
+  background: var(--farbe-display);
+  height: 100%; min-height: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  color: var(--farbe-text);
+  font-family: 'Inter', -apple-system, sans-serif;
+  font-size: 12px;
+}
+
+#editor-root { height: 100%; min-width: 0; flex: 1; }
+
+/* The sample stays in view while the controls scroll. */
+#ed-preview {
+  flex: none; padding: 10px 16px;
+  background: linear-gradient(145deg, var(--bg-start), var(--bg-end));
+  border-bottom: 1px solid var(--farbe-linie);
+}
+.editor-sample {
+  width: fit-content; max-width: 100%; padding: 8px 12px;
+  display: grid; gap: 2px; font-family: var(--font-family), sans-serif;
+  font-size: var(--message-size); font-weight: var(--message-weight); line-height: 1.45;
+  background: var(--bubble-bg-a); border: 1px solid var(--border); border-radius: var(--radius);
+  color: var(--chat-ink); box-shadow: var(--neu-bubble);
+}
+.editor-sample strong { font-size: 12px; color: var(--person-a); }
+
+/* Presets bar */
+#ed-presets-bar {
+  display: flex; gap: 4px; padding: 10px 16px;
+  flex-wrap: wrap; flex-shrink: 0;
+}
+.preset-pill {
+  padding: 4px 10px; border: 1px solid var(--farbe-linie);
+  border-radius: 4px; background: transparent;
+  color: var(--farbe-text-leise); font-size: 12px; font-weight: 700;
+  font-family: inherit; cursor: pointer;
+  transition: background 0.12s, color 0.12s, transform 0.08s;
+  display: flex; align-items: center; gap: 5px;
+}
+.preset-pill:hover { background: var(--farbe-kachel); color: var(--farbe-text); }
+.preset-pill:active { transform: scale(0.95); }
+.preset-pill.active { background: var(--farbe-kachel); color: var(--farbe-text); }
+.preset-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+/* Section labels */
+.sect-label {
+  font-size: 12px; font-weight: 700; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--farbe-text-leise);
+  padding: 0 16px; margin-top: 8px;
+}
+.sub-label {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.8px;
+  text-transform: uppercase; color: var(--farbe-text-leise);
+  padding: 6px 16px 2px;
+}
+
+/* Collapsible sections */
+.sect-toggle { cursor: pointer; user-select: none; }
+.sect-toggle:hover { color: var(--farbe-text-leise); }
+.sect-toggle::after {
+  content: ' \25BE'; font-size: 12px;
+  transition: transform 0.2s;
+  display: inline-block;
+}
+.collapsible.collapsed .sect-toggle::after { transform: rotate(-90deg); }
+.sect-body {
+  overflow: hidden; max-height: 800px;
+  transition: max-height 0.25s ease, opacity 0.2s;
+  opacity: 1;
+}
+.collapsible.collapsed .sect-body {
+  max-height: 0; opacity: 0;
+}
+
+/* Mood section */
+#ed-mood, #ed-color, #ed-font-color { padding: 0 16px 6px; }
+.mood-slider { margin-bottom: 8px; }
+.mood-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 4px;
+}
+.mood-label {
+  font-size: 12px; font-weight: 600; color: var(--farbe-text-leise);
+}
+.mood-value {
+  font-size: 12px; font-weight: 700; color: var(--farbe-text-leise);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mood tracks (20px, gradient-filled) */
+.mood-track {
+  height: 20px; border-radius: 10px;
+  position: relative; cursor: pointer;
+  touch-action: none; user-select: none;
+  overflow: hidden;
+}
+.mood-track-bg {
+  position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+/* A native thumb travels inside the track even at its minimum and maximum. */
+.editor-range {
+  appearance: none; display: block; position: absolute; inset: 0; z-index: 1;
+  width: 100%; height: 100%; margin: 0; border: 0; background: transparent; cursor: pointer;
+}
+.editor-range::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px;
+  border: 1px solid var(--farbe-text-leise); border-radius: 50%;
+  background: var(--farbe-display); box-shadow: var(--thumb-glow, none);
+}
+.mood-track:has(input:focus-visible), .std-track:has(input:focus-visible), .ft-track:has(input:focus-visible) {
+  outline: 2px solid var(--farbe-fokus); outline-offset: 2px;
+}
+#editor-app :is(.editor-range,.ft-slider):focus-visible { outline: none; }
+
+/* Standard tracks (12px) */
+.std-slider { padding: 0 16px; margin-bottom: 6px; }
+.mood-track, .std-track, .ft-track { background: var(--farbe-kachel); box-shadow: inset 0 0 0 1px var(--farbe-linie); }
+.std-track {
+  height: 18px; border-radius: 9px;
+  position: relative; cursor: pointer;
+  touch-action: none; user-select: none;
+  overflow: hidden;
+}
+.std-track-bg {
+  position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none;
+}
+
+/* Disabled sliders */
+.std-slider.disabled {
+  opacity: 0.3; pointer-events: none;
+}
+
+/* Font color mode chips */
+.fc-mode-chips {
+  display: flex; gap: 4px; margin-bottom: 8px;
+}
+.fc-chip {
+  padding: 3px 10px; border: 1px solid var(--farbe-linie);
+  border-radius: 4px; background: transparent;
+  color: var(--farbe-text-leise); font-size: 12px; font-weight: 600;
+  font-family: inherit; cursor: pointer;
+  transition: background 0.12s, color 0.12s, transform 0.08s;
+}
+.fc-chip:hover { background: var(--farbe-kachel); }
+.fc-chip:active { transform: scale(0.97); }
+.fc-chip.active { background: var(--farbe-kachel); color: var(--farbe-text); border-color: var(--farbe-akzent-text); }
+
+/* Hue ring */
+#hue-ring-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 4px 0 8px; }
+.hue-values { display: grid; gap: 12px; color: var(--farbe-text); }
+.hue-values label { display: grid; grid-template-columns: 5ch 7ch auto; align-items: center; gap: 4px; }
+.hue-values input { width: 100%; padding: 4px; font: inherit; color: inherit; background: var(--farbe-kachel); border: 1px solid var(--farbe-linie); border-radius: 5px; }
+#ed-scroll :is(#ed-mood,#ed-color,#ed-font-color,#ed-fx) > .sect-label,
+#ed-color > .std-slider, #ed-font-color > .std-slider { padding-inline: 0; }
+[data-farbquelle="geraet"] #ed-panel-footer { display: none; }
+#hue-ring { cursor: crosshair; touch-action: none; display: block; }
+
+/* Effect controls */
+#ed-fx { padding: 0 16px; }
+#fx-rack { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.fx-chip {
+  padding: 3px 8px; border: 1px solid var(--farbe-linie);
+  border-radius: 4px; background: transparent;
+  color: var(--farbe-text-leise); font-size: 12px; font-weight: 600;
+  font-family: inherit; cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s, transform 0.08s;
+}
+.fx-chip:hover { background: var(--farbe-kachel); }
+.fx-chip:active { transform: scale(0.97); }
+.fx-chip.active { background: var(--farbe-kachel); color: var(--farbe-text); border-color: var(--farbe-akzent-text); }
+.fx-badge { font-size: 12px; margin-left: 3px; opacity: .7; }
+
+/* Fine Tune */
+#ed-fine-tune { padding: 0 16px; }
+#fine-tune-toggle {
+  width: 100%; padding: 6px 0; border: none;
+  background: var(--farbe-kachel); border-radius: 4px;
+  color: var(--farbe-text-leise); font-size: 12px; font-weight: 600;
+  font-family: inherit; cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+#fine-tune-toggle:hover { background: var(--farbe-kachel); color: var(--farbe-text-leise); }
+#fine-tune-body {
+  max-height: 0; overflow: hidden; opacity: 0;
+  transition: max-height 0.25s ease, opacity 0.2s;
+}
+#fine-tune-body.open { max-height: 500px; opacity: 1; }
+.ft-section {
+  font-size: 12px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--farbe-text-leise);
+  padding: 8px 0 4px;
+}
+.ft-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.ft-row { margin-bottom: 4px; }
+.ft-hdr { display: flex; justify-content: space-between; margin-bottom: 3px; }
+.ft-label { font-size: 12px; color: var(--farbe-text-leise); font-weight: 600; }
+.ft-val { font-size: 12px; color: var(--farbe-text-leise); font-weight: 700; font-variant-numeric: tabular-nums; }
+.ft-track { position: relative; height: 12px; border-radius: 6px; overflow: hidden; }
+.ft-track-bg { position: absolute; inset: 0; border-radius: inherit; }
+.ft-slider {
+  -webkit-appearance: none; appearance: none;
+  width: 100%; height: 100%; background: transparent;
+  position: relative; z-index: 1;
+}
+.ft-slider::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 10px; height: 10px;
+  border-radius: 50%; background: #fff; cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+}
+
+/* Scrollable area */
+#ed-scroll {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 6px 0 12px; scroll-padding-block: 8px;
+}
+#ed-scroll::-webkit-scrollbar { width: 4px; }
+#ed-scroll::-webkit-scrollbar-thumb { background: var(--farbe-kachel); border-radius: 2px; }
+
+/* Footer */
+#ed-footer {
+  padding: 10px 16px; border-top: 1px solid var(--farbe-linie);
+  display: flex; gap: 6px; flex-shrink: 0;
+}
+#ed-footer button {
+  flex: 1; padding: 6px 0;
+  border: 1px solid var(--farbe-linie); border-radius: 4px;
+  background: transparent; color: var(--farbe-text-leise);
+  font-size: 12px; font-weight: 700; font-family: inherit;
+  cursor: pointer; letter-spacing: .3px;
+  transition: background 0.12s, color 0.12s, transform 0.08s;
+}
+#ed-footer button:hover { background: var(--farbe-kachel); color: var(--farbe-text); }
+#ed-footer button:active { transform: scale(0.97); }
+#ed-footer button:disabled { opacity: .3; cursor: default; pointer-events: none; }
+#ed-footer button.success { border-color: var(--farbe-akzent-text); color: var(--farbe-akzent-text); }
+#deploy-status {
+  font-size: 12px; color: var(--farbe-text-leise);
+  padding: 2px 16px 6px; min-height: 14px;
+}
+
+/* Keyboard focus on every control of the editor */
+#editor-app :is(button, input, canvas, [role=button]):focus-visible { outline: 2px solid var(--farbe-fokus); outline-offset: 2px; }
+.ft-chip { padding: 4px 8px; color: var(--farbe-text); background: var(--farbe-flaeche); border: 1px solid var(--farbe-linie); border-radius: 4px; font: inherit; cursor: pointer; }
+.ft-chip.active, .preset-pill.active, .fc-chip.active, .fx-chip.active { border-color: var(--farbe-akzent-text); }

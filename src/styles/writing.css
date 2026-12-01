@@ -1,0 +1,8 @@
+#writing-view .vault-tabs { margin: 0; }
+.writing-quote h3 { font-size: 13px; font-weight: 650; margin: 3px 0; }
+.writing-quote { padding-inline-start: 10px; border-inline-start: 2px solid var(--kanal); }
+#writing-cards details summary { cursor: pointer; }
+#writing-cards details .writing-quote { margin-block-start: 9px; }
+#writing-cards label { display: grid; gap: 5px; font-size: 13px; }
+#writing-more { margin-block: 14px; }
+#writing-count { position: absolute; top: 0; right: -3px; border-radius: 8px; background: var(--kanal); color: #141719; font: bold 10px/16px var(--font-family, sans-serif); min-width: 16px; }

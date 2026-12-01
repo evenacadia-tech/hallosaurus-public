@@ -1,0 +1,100 @@
+/* Shared surfaces follow the live style editor and the selected channel. */
+.workspace { background: rgba(var(--bg-rgb), var(--bg-alpha)); color: var(--ink); }
+.workspace [hidden], #vault-badge[hidden] { display: none !important; }
+.workspace h1 { font-size: clamp(20px, 3vw, 30px); line-height: 1.2; letter-spacing: -.04em; }
+.workspace h2, .round-card strong { font-size: 17px; line-height: 1.4; letter-spacing: -.015em; overflow-wrap: anywhere; }
+.workspace .workspace-heading { flex-wrap: wrap; gap: 12px; box-shadow: inset 0 3px 0 var(--kanal), 0 7px 20px rgba(0,0,0,.14); }
+.workspace-channel { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.workspace-channel::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--kanal); }
+.workspace-scroll { padding: clamp(16px, 3vw, 38px); overflow: auto; min-height: 0; flex: 1; }
+.workspace-width { max-width: 900px; margin-inline: auto; }
+#vault-history { margin-top: 20px; border-top: 1px solid var(--border); }
+#vault-history summary { padding: 14px 0; font-size: 14px; font-weight: 600; cursor: pointer; }
+.workspace-list { display: grid; gap: 15px; }
+.workspace button, .workspace select, .workspace input, .workspace textarea { font: inherit; font-size: 13px; }
+.workspace button {
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+  color: var(--ink); padding: 9px 13px; font-weight: 600; cursor: pointer;
+}
+.workspace button:hover:enabled { border-color: var(--kanal); }
+.workspace button:active:enabled { box-shadow: var(--neu-button-pressed); }
+.workspace button:disabled { opacity: .55; cursor: default; }
+.workspace button.primary {
+  background: var(--kanal); border-color: transparent; color: #111820;
+}
+.workspace :is(button, input, textarea, select, article):focus-visible {
+  outline: 2px solid var(--kanal); outline-offset: 3px;
+}
+.workspace input, .workspace textarea, .workspace select {
+  width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--border);
+  border-radius: 9px; color: var(--ink); background: var(--surface);
+}
+.workspace textarea { resize: vertical; min-height: 62px; }
+.workspace .vault-tabs, .workspace-actions, .vault-tools, .workspace-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.vault-tabs { margin-bottom: 16px; }
+.vault-tools { margin-bottom: 20px; }
+.vault-search { position: relative; flex: 1 1 170px; }
+.vault-search svg { pointer-events: none; position: absolute; top: 50%; left: 10px; width: 16px; height: 16px; transform: translateY(-50%); color: var(--ink-dim); }
+.vault-search #vault-search { padding-inline-start: 34px; }
+#vault-search::placeholder { color: var(--ink-dim); opacity: 1; }
+@media (max-width: 480px) {
+  #vault-list .workspace-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #vault-list .workspace-actions .primary { grid-column: 1 / -1; }
+}
+.workspace-toolbar { justify-content: space-between; margin-bottom: 18px; }
+.workspace .workspace-card {
+  display: grid; gap: 9px; width: 100%; text-align: start; border: 1px solid var(--border);
+  padding: clamp(14px, 2vw, 22px); border-radius: var(--radius, 14px);
+  background: rgba(var(--surface-rgb), .92); box-shadow: var(--neu-card, none); overflow-wrap: anywhere;
+}
+.round-card strong { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.workspace-card > button { justify-self: start; }
+.workspace-meta { font-size: 11px; font-weight: 700; color: var(--ink-dim); }
+.workspace-detail, .workspace-wait, .workspace [role=status] { font-size: 13px; line-height: 1.5; }
+.workspace-detail { color: color-mix(in srgb, var(--ink) 76%, var(--surface)); font-weight: 500; }
+.workspace-wait { font-weight: 700; }
+.workspace-copy { font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+.workspace-actions { padding-top: 5px; }
+.workspace [role=status]:not(:empty) { padding: 10px 0 15px; }
+.workspace [role=status]:empty { display: none; }
+.workspace dialog {
+  max-height: calc(100dvh - 28px); width: min(440px, calc(100vw - 28px));
+  margin: auto; padding: clamp(18px, 3vw, 28px); overflow-y: auto;
+  background: var(--surface); color: var(--ink); border-radius: 16px;
+  border: 1px solid var(--border); box-shadow: 0 20px 80px rgba(0,0,0,.35);
+}
+.workspace dialog::backdrop { background: rgba(0,0,0,.62); }
+.workspace dialog form, #thread-form { display: grid; gap: 14px; }
+.workspace dialog label, #thread-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.workspace dialog .workspace-actions { justify-content: flex-end; }
+.round-limits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#round-summary { margin: 12px 0 18px; }
+#thread-messages { display: grid; gap: 12px; }
+#thread-messages .msg-text, #round-summary h2 { white-space: pre-wrap; }
+#thread-form { padding-top: 18px; border-top: 1px solid var(--border); margin-top: 16px; }
+#thread-form button { justify-self: end; }
+#vault-badge {
+  position: absolute; right: -5px; top: -4px; min-width: 19px; padding: 1px 4px;
+  line-height: 17px; border-radius: 10px; font-size: 10px; font-weight: 800;
+  color: #101923; background: var(--kanal);
+}
+@media (max-width: 640px) {
+  .workspace .workspace-heading { padding: 10px 14px; }
+  .workspace-scroll { padding: 12px; }
+  .vault-tabs { gap: 4px; }
+  .workspace button { padding: 8px 10px; }
+  .workspace .vault-tabs button { font-size: 12px; }
+}
+
+@media (max-width: 640px) {
+  #thread-messages { grid-template-columns: minmax(0, 1fr); }
+  #thread-messages .msg-row {
+    max-width: 100% !important; min-width: 0; gap: 8px !important; margin-bottom: 8px !important;
+  }
+  #thread-messages .msg-avatar { width: 28px; height: 28px; padding: 2px; }
+  #thread-messages .msg-content { min-width: 0; padding: 10px; }
+  #thread-messages .msg-text { max-width: 100%; overflow-wrap: anywhere; }
+  #thread-messages .msg-img { max-width: 100%; }
+}
