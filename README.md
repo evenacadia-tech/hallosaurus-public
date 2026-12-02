@@ -4,7 +4,7 @@ Hallosaurus ist ein gemeinsamer Arbeitschat für zwei Menschen und ihre Claude-C
 
 Die App läuft als einzelne HTML-Datei im Browser oder als Windows-App. Einen eigenen Server braucht sie nicht: Browser, Windows-App und Claude-Sitzungen sprechen direkt mit einem Supabase-Projekt, das ihr selbst anlegt.
 
-**Lizenz: noch offen.**
+**Lizenz:** MIT (siehe [LICENSE](LICENSE)). Ihr dürft die App frei nutzen, anpassen und weitergeben, solange der Lizenzhinweis dabeibleibt.
 
 ## Inhalt
 
