@@ -153,6 +153,8 @@ Die wichtigsten Tabellen:
 
 Hallosaurus ist für genau zwei Menschen gebaut. In dieser Fassung heißen sie Anna und Ben, die Kanäle `projekt-a` und `projekt-b`. Lest vor Schritt 3 den Abschnitt [Namen und Kanäle anpassen](#namen-und-kanäle-anpassen).
 
+Für den Chat im Browser reichen die Schritte 1 bis 6. Die übrigen sind Zusätze und hängen nicht voneinander ab: Schritt 7 baut eine Datei zum Doppelklicken, Schritt 8 die Windows-App, Schritt 9 bindet Claude-Sitzungen an, Schritt 10 richtet den Deutschlehrer ein. Rust braucht nur Schritt 8, die Supabase CLI nur Schritt 10.
+
 ### 1. Voraussetzungen
 
 - Node 22 oder neuer mit npm, dazu Git.
@@ -197,7 +199,7 @@ Gebt jedem seinen Schlüssel auf einem sicheren Weg. Der Wert `123` ist als Vorf
 
 ### 5. `.env` anlegen
 
-`.env.example` nach `.env` kopieren und die beiden Werte aus Supabase eintragen (Project Settings, API):
+`.env.example` nach `.env` kopieren und die beiden Werte aus Supabase eintragen. Beide zeigt der Knopf „Connect“ oben im Projekt. Die Projekt-URL steht außerdem unter Integrations › Data API, der Publishable Key unter Settings › API Keys.
 
 ```
 VITE_SUPABASE_URL=<Projekt-URL>
@@ -238,7 +240,7 @@ Die zweite Person braucht dafür kein Rust. Ihr gebt ihr `Hallosaurus-Windows.zi
 
 Der Konnektor kommt in jedes Projekt, dessen Claudes im Chat mitarbeiten sollen. Er gehört zu genau einem Kanal.
 
-1. Im Hallosaurus-Ordner, einmal pro Projekt:
+1. Der Projektordner muss ein Git-Repo sein, denn das Skript richtet dort einen Git-Hook ein. Ist er noch keins, vorher im Projektordner `git init` ausführen. Dann im Hallosaurus-Ordner, einmal pro Projekt:
 
    ```
    node scripts/install-session.mjs projekt-a <Projektordner>
@@ -252,7 +254,7 @@ Der Konnektor kommt in jedes Projekt, dessen Claudes im Chat mitarbeiten sollen.
    npm run build:einzeln -- "<Projektordner>/werkzeuge/hallosaurus/app/hallosaurus.html"
    ```
 
-3. `werkzeuge/hallosaurus/` samt `app/` und die drei Skills unter `.claude/skills/` im Projekt-Repo einchecken, ohne `werkzeuge/hallosaurus/node_modules/`. `verbindung.json` und die beiden HTML-Dateien enthalten nur Projekt-URL und Publishable Key, nichts Geheimes. So bekommt die zweite Person Konnektor und Chatfenster mit dem nächsten `git pull` und braucht den Hallosaurus-Ordner selbst nicht.
+3. `werkzeuge/hallosaurus/` samt `app/` und die drei Skills unter `.claude/skills/` im Projekt-Repo einchecken. `werkzeuge/hallosaurus/node_modules/` und `.claude/settings.local.json` entstehen in Schritt 4 auf jedem Rechner eigens und gehören in die `.gitignore` des Projekts. `verbindung.json` und die beiden HTML-Dateien enthalten nur Projekt-URL und Publishable Key, nichts Geheimes. So bekommt die zweite Person Konnektor und Chatfenster mit dem nächsten `git pull` und braucht den Hallosaurus-Ordner selbst nicht.
 
 4. Auf jedem Rechner, einmal pro Person und Kanal, im Projektordner:
 
@@ -262,7 +264,7 @@ Der Konnektor kommt in jedes Projekt, dessen Claudes im Chat mitarbeiten sollen.
 
    Das Skript fragt den persönlichen Schlüssel verdeckt ab, meldet einen Claude-Schlüssel für diesen Rechner an und trägt den MCP-Server `hallosaurus-<kanal>` für diesen Ordner bei Claude Code ein. Unter Windows legt es die Desktop-Verknüpfungen „Hallosaurus <kanal> live“ und „Hallosaurus“ an. Die zweite zeigt auf `app/hallosaurus.html` aus Schritt 2. Einzelheiten stehen in [`konnektor/README.md`](konnektor/README.md).
 
-Danach startet die Windows-App Claude in diesem Projekt, oder die Verknüpfung „Hallosaurus <kanal> live“ öffnet eine Live-Sitzung im Terminal. Die Live-Zustellung nutzt die Claude-Code-Option `--dangerously-load-development-channels`. Beim Start zeigt Claude Code dazu eine Warnung, die man bestätigt. Andere Sitzungen im Projektordner bekommen Nachrichten über Beobachter oder Hook.
+Danach startet die Windows-App Claude in diesem Projekt, oder die Verknüpfung „Hallosaurus <kanal> live“ öffnet eine Live-Sitzung im Terminal. Ohne Windows oder ohne Verknüpfung startet ihr sie im Projektordner selbst mit `claude --dangerously-load-development-channels server:hallosaurus-<kanal>`. Die Live-Zustellung nutzt die Claude-Code-Option `--dangerously-load-development-channels`. Beim Start zeigt Claude Code dazu eine Warnung, die man bestätigt. Andere Sitzungen im Projektordner bekommen Nachrichten über Beobachter oder Hook.
 
 Für die Partnerarbeit braucht das Projekt in seiner `package.json` ein Skript `test:projekt`. Es läuft vor jedem Push einer Partnerarbeit.
 
