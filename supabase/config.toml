@@ -1,2 +1,5 @@
 [functions.deutschlehrer]
 verify_jwt = false # The scheduled caller authenticates with its dedicated job secret.
+
+[functions.gespraech-token]
+verify_jwt = false # The personal Hallosaurus key in the body identifies the caller (hallo_gespraech_zugang).

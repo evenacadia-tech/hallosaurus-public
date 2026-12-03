@@ -1,8 +1,15 @@
 import { melden, beobachten } from '../lib/geraet.js'
 import { identity } from '../lib/identity.js'
 import { aufrufen, kanalOeffnen } from './native.js'
+import { geraetAnmeldung } from './anmeldung.js'
 import { terminalAnlegen } from './terminal.js'
 import { projektName, projektWaehlen } from './projektwahl.js'
+
+// The probe app never lists projects, opens the folder dialog or starts a Claude; Rust refuses
+// these commands as well (Controller::unlocked in src-tauri/src/device.rs).
+const PROBE = import.meta.env.VITE_PROBE === '1'
+// Without a call, older shells send no first report. Give the usual first read a head start.
+const ANRUF_ERSTER_STAND_MS = 2000
 
 const ZUSTAENDE = {
   aus: 'aus',
@@ -51,8 +58,30 @@ export function geraetStarten({ status, stopp }) {
   let hinweis = ''
   let hintergrund = []
   let zugelassen = false
-  let waehltGerade = false
+  let wahl = null
+  let anruf = null
+  let anrufBereit = false
+  let anrufFrist = null
+  let sichtbareApp = document.body.dataset.app
   let eingaben = Promise.resolve()
+
+  const anrufHatVorrang = () => ['klingelt', 'laeuft'].includes(anruf?.status) || sichtbareApp === 'anruf'
+  const darfProjektWaehlen = () => wahl?.manuell || (anrufBereit && !anrufHatVorrang())
+  function projektwahlFortsetzen() {
+    if (darfProjektWaehlen()) wahl?.freigeben?.()
+  }
+  function anrufBereitMelden() {
+    clearTimeout(anrufFrist)
+    anrufBereit = true
+    projektwahlFortsetzen()
+  }
+  beobachten('anruf', neu => {
+    const geradeAngenommen = neu?.status === 'laeuft' &&
+      (anruf?.id !== neu.id || anruf?.status !== 'laeuft')
+    anruf = neu
+    if (geradeAngenommen) wahl?.picker?.abort()
+    anrufBereitMelden()
+  })
 
   // A rejected keystroke or resize must be visible, otherwise typing seems to do nothing.
   const fehlerZeigen = error => { fehlerZeile.textContent = error.meldung; fehlerZeile.hidden = false }
@@ -118,7 +147,7 @@ export function geraetStarten({ status, stopp }) {
   // Starts Claude in a checked folder. Returns null on success, otherwise the message to show.
   async function starten(neu) {
     flaeche.hidden = false
-    melden('oeffnen', { app: 'terminal' })
+    if (!anrufHatVorrang()) melden('oeffnen', { app: 'terminal' })
     await new Promise(requestAnimationFrame)
     term.anpassen()
     let eigener = null
@@ -166,14 +195,38 @@ export function geraetStarten({ status, stopp }) {
     return null
   }
 
-  async function waehlen() {
-    if (waehltGerade) return
-    waehltGerade = true
+  async function waehlen({ automatisch = false } = {}) {
+    if (PROBE) return
+    if (wahl) {
+      if (!automatisch && (wahl.freigeben || wahl.picker)) {
+        wahl.manuell = true
+        projektwahlFortsetzen()
+      }
+      return
+    }
+    const anfrage = { manuell: !automatisch, freigeben: null, picker: null }
+    wahl = anfrage
+    if (!anrufBereit && anrufFrist === null) {
+      anrufFrist = setTimeout(anrufBereitMelden, ANRUF_ERSTER_STAND_MS)
+    }
     let meldung = ''
     let retryTarget = null
     try {
       for (;;) {
-        const neu = await projektWaehlen({ laufend: launch ? ziel : null, meldung, retryTarget })
+        if (!darfProjektWaehlen()) {
+          await new Promise(resolve => { anfrage.freigeben = resolve })
+          anfrage.freigeben = null
+          continue
+        }
+        anfrage.picker = new AbortController()
+        const neu = await projektWaehlen({
+          laufend: launch ? ziel : null, meldung, retryTarget,
+          darfOeffnen: darfProjektWaehlen, signal: anfrage.picker.signal,
+        })
+        anfrage.picker = null
+        // A person's click permits one opening; anything after it is an automatic retry.
+        anfrage.manuell = false
+        if (neu === undefined) continue
         if (!neu) return
         if (launch) {
           const alt = launch
@@ -187,11 +240,11 @@ export function geraetStarten({ status, stopp }) {
         retryTarget = neu
       }
     } finally {
-      waehltGerade = false
+      wahl = null
     }
   }
 
-  async function freischalten() {
+  async function freischalten({ automatisch = true } = {}) {
     try {
       // The key travels as the raw IPC body, so it never sits in a JSON argument structure.
       await aufrufen('authorize', new TextEncoder().encode(identity.key))
@@ -199,8 +252,9 @@ export function geraetStarten({ status, stopp }) {
       ort.textContent = error.meldung
       return
     }
+    geraetAnmeldung.melden()
     zugelassen = true
-    waehlen()
+    waehlen({ automatisch })
   }
 
   status.addEventListener('click', () => melden('oeffnen', { app: 'terminal' }))
@@ -210,9 +264,22 @@ export function geraetStarten({ status, stopp }) {
       if (launch === owner) { hinweis = error.meldung; anzeigen() }
     })
   })
-  wechseln.addEventListener('click', () => (zugelassen ? waehlen() : freischalten()))
+  wechseln.addEventListener('click', () => {
+    if (!PROBE) zugelassen ? waehlen() : freischalten({ automatisch: false })
+  })
 
   beobachten('app', ({ app }) => {
+    if (app === 'anruf' && sichtbareApp !== 'anruf' && wahl?.picker) {
+      wahl.picker.abort()
+      // The shell tried to focus its heading while the picker still had the display inert.
+      queueMicrotask(() => {
+        if (sichtbareApp === 'anruf' && document.activeElement === document.body) {
+          document.getElementById('anruf-title')?.focus({ preventScroll: true })
+        }
+      })
+    }
+    sichtbareApp = app
+    projektwahlFortsetzen()
     if (app === 'terminal') requestAnimationFrame(() => {
       if (document.body.dataset.app !== 'terminal') return
       if (!flaeche.hidden) { term.anpassen(); term.fokus() }
@@ -220,17 +287,31 @@ export function geraetStarten({ status, stopp }) {
     })
   })
 
+  // An earlier sign-in is replayed synchronously when the observer is registered.
+  anzeigen()
   let angemeldet = false
   beobachten('angemeldet', ({ demo }) => {
     if (angemeldet) return
     angemeldet = true
-    if (demo) {
-      ort.textContent = 'Vorführzugang ohne Claude'
+    if (demo || PROBE) {
+      // The demo key has no sign-in to wait for; codex.rs refuses it on its own.
+      if (demo) geraetAnmeldung.melden()
+      ort.textContent = demo ? 'Vorführzugang ohne Claude' : 'Probe-App ohne Claude'
       wechseln.hidden = true
+      if (PROBE) {
+        wechseln.disabled = true
+        // The probe signs the device in as well, so its Codex knows the person (codex.rs asks for
+        // it). Projects, the folder dialog and Claude stay locked in Rust (Controller::unlocked).
+        if (!demo) {
+          aufrufen('authorize', new TextEncoder().encode(identity.key))
+            .then(() => { ort.textContent = 'Probe-App ohne Claude'; geraetAnmeldung.melden() })
+            .catch(error => {
+              ort.textContent = `Probe-App ohne Claude · ${error.meldung} Bitte lade Hallosaurus neu und melde dich erneut an.`
+            })
+        }
+      }
       return
     }
     freischalten()
   })
-
-  anzeigen()
 }

@@ -30,12 +30,28 @@
   <button type="button" class="status-claude" id="status-claude"><span class="status-claude-punkt" aria-hidden="true"></span><span id="status-claude-text"></span></button>
 </div>
 
+<div class="anruf-leiste" id="anruf-leiste" role="region" aria-label="Laufendes Gespräch" hidden>
+  <button type="button" class="anruf-leiste-oeffnen" id="anruf-leiste-oeffnen"></button>
+  <button type="button" id="anruf-leiste-auflegen">Auflegen</button>
+</div>
+
+<section class="anruf-banner" id="anruf-banner" aria-label="Eingehender Anruf" hidden>
+  <p id="anruf-banner-text" role="status"></p>
+  <p id="anruf-banner-kanal" class="anruf-kanal"></p>
+  <p id="anruf-banner-fehler" role="status" hidden></p>
+  <div class="anruf-antwort">
+    <button type="button" class="anruf-rot" id="anruf-banner-ablehnen">Ablehnen</button>
+    <button type="button" class="anruf-gruen" id="anruf-banner-annehmen">Annehmen</button>
+  </div>
+</section>
+
 <template id="app-back-template"><button type="button" class="app-back" aria-label="Zurück" title="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 5-7 7 7 7M4 12h16"/></svg></button></template>
 
 <!-- Project switch: Chat, Denkrunde, Tresor and Stil-Sammlung show the chosen project -->
 <nav class="kanaele" id="kanaele" aria-label="Projekte">
   <div class="kanaele-titel">Projekte</div>
   <div class="kanal-liste" id="kanal-liste"></div>
+  <div id="komfort-streifen" hidden></div>
 </nav>
 
 <!-- Main panel -->
@@ -49,6 +65,12 @@
       <div class="widgets">
         <article class="widget" id="widget-status" aria-labelledby="widget-status-titel">
           <h2 id="widget-status-titel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg>Status</h2>
+          <div class="widget-zeile widget-person">
+            <div class="widget-person-info"><span class="widget-wer" id="widget-mensch-name">Andere Person</span>
+              <span class="widget-was"><span class="presence-dot" id="widget-mensch-punkt" aria-hidden="true"></span><span id="widget-mensch-online">offline</span></span>
+            </div>
+            <button type="button" class="anruf-knopf" id="home-call-btn" data-anruf-zustand="offline" aria-label="Anrufen, offline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.1 3.5H4.4c-.5 0-.9.4-.9.9C3.5 13.3 10.7 20.5 19.6 20.5c.5 0 .9-.4.9-.9v-2.7c0-.5-.3-.8-.8-.9l-3.7-.8a1 1 0 0 0-.9.3l-1.6 1.6a11.8 11.8 0 0 1-6.6-6.6l1.6-1.6a1 1 0 0 0 .3-.9L8 4.3c-.1-.5-.4-.8-.9-.8Z"/></svg></button>
+          </div>
           <div class="widget-zeile"><span class="widget-wer" id="widget-eigener-name">Dein Claude</span><span class="widget-online" id="widget-eigener-online">–</span><span class="widget-was" id="widget-eigener">nur Windows-App</span></div>
           <div class="widget-zeile"><span class="widget-wer" id="widget-anderer-name">Claude des anderen</span><span class="widget-online" id="widget-anderer-online">Unbekannt</span><span class="widget-was" id="widget-anderer" hidden></span></div>
         </article>
@@ -90,13 +112,16 @@
 
     <!-- Chat view -->
     <div class="view hidden" id="chat-view" aria-labelledby="chat-title">
-      <header class="workspace-heading"><h1 id="chat-title">Chat</h1></header>
+      <header class="workspace-heading"><h1 id="chat-title">Chat</h1><span id="komfort-kopf" hidden></span>
+        <button type="button" class="anruf-knopf" id="chat-call-btn" data-anruf-zustand="offline" aria-label="Anrufen, offline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.1 3.5H4.4c-.5 0-.9.4-.9.9C3.5 13.3 10.7 20.5 19.6 20.5c.5 0 .9-.4.9-.9v-2.7c0-.5-.3-.8-.8-.9l-3.7-.8a1 1 0 0 0-.9.3l-1.6 1.6a11.8 11.8 0 0 1-6.6-6.6l1.6-1.6a1 1 0 0 0 .3-.9L8 4.3c-.1-.5-.4-.8-.9-.8Z"/></svg></button>
+      </header>
       <div id="messages"></div>
       <div id="typing-indicator"></div>
       <div id="attachment-preview" aria-label="Anhang zum Entwurf" hidden>
         <img alt="" hidden><span class="attachment-name"></span><button type="button" id="remove-attachment">Entfernen</button>
       </div>
       <div id="upload-status" role="status"></div>
+      <div id="komfort-eingabe" hidden></div>
       <div class="chat-footer">
         <input type="file" id="file-input" accept="image/*,application/pdf,text/plain,.md,.markdown,.zip" style="display:none">
         <div class="chat-feld">
@@ -290,6 +315,32 @@
       <div class="workspace-scroll"><div class="workspace-width"><p class="work-feedback" role="status"></p><div class="work-body"></div></div></div>
     </section>
 
+    <section class="view hidden" id="anruf-view" aria-labelledby="anruf-title">
+      <header class="workspace-heading"><h1 id="anruf-title">Anruf</h1><time id="anruf-dauer" role="timer" hidden></time></header>
+      <ul class="anruf-personen" id="anruf-personen" aria-label="Teilnehmende" hidden>
+        <li id="anruf-mensch"></li><li id="anruf-partner"></li>
+      </ul>
+      <div class="anruf-mitte">
+        <div class="anruf-statusblock">
+          <div class="anruf-initialen" id="anruf-initialen" aria-hidden="true" hidden></div>
+          <p id="anruf-status" role="status"></p>
+          <p id="anruf-fehler" role="alert" hidden></p>
+          <button type="button" id="anruf-ton-starten" hidden>Ton einschalten</button>
+        </div>
+        <div id="anruf-faden"></div>
+      </div>
+      <div class="anruf-antwort anruf-bedienung" id="anruf-antwort" hidden>
+        <button type="button" class="anruf-rot" id="anruf-ablehnen">Ablehnen</button>
+        <button type="button" class="anruf-gruen" id="anruf-annehmen">Annehmen</button>
+      </div>
+      <div class="anruf-bedienung" id="anruf-bedienung" hidden>
+        <button type="button" id="anruf-mikro" aria-pressed="false" aria-label="Mikrofon stummschalten">Mikro</button>
+        <button type="button" id="anruf-audio-oeffnen" aria-haspopup="dialog">Audio</button>
+        <button type="button" class="anruf-rot" id="anruf-auflegen">Auflegen</button>
+      </div>
+      <div id="anruf-ausgabe" hidden></div>
+    </section>
+
     <!-- Terminal: the device (src/desktop.js) fills this view and keeps its terminal alive -->
     <section class="view hidden" id="terminal-view" aria-label="Terminal" lang="de">
       <header class="workspace-heading"><h1 id="terminal-title">Terminal</h1></header>
@@ -302,6 +353,25 @@
 <nav class="home-leiste" aria-label="Gerät">
   <button type="button" class="home-knopf" id="nav-home" aria-label="Hauptmenü" title="Hauptmenü"><span aria-hidden="true"></span></button>
 </nav>
+
+<dialog class="anruf-dialog" id="anruf-hinweis" aria-label="Sprachgespräche">
+  <p>Sprachgespräche laufen in der Windows-App</p>
+  <button type="button" data-dismiss>Schließen</button>
+</dialog>
+
+<dialog class="anruf-dialog" id="anruf-kanalwahl" aria-labelledby="anruf-kanalwahl-titel">
+  <h2 id="anruf-kanalwahl-titel">Kanal für den Anruf</h2>
+  <div id="anruf-kanaele"></div>
+  <button type="button" data-dismiss>Abbrechen</button>
+</dialog>
+
+<dialog class="anruf-dialog" id="anruf-audio" aria-labelledby="anruf-audio-titel">
+  <h2 id="anruf-audio-titel">Audio</h2>
+  <label for="anruf-audioinput">Mikrofon</label><select id="anruf-audioinput"></select>
+  <label for="anruf-audiooutput">Ausgabe</label><select id="anruf-audiooutput"></select>
+  <p id="anruf-audio-fehler" role="status" hidden></p>
+  <button type="button" data-dismiss>Fertig</button>
+</dialog>
 
 <div id="identity-overlay" lang="de">
   <div class="identity-card">

@@ -35,12 +35,16 @@ const DEMO_NAME: &str = "Anna";
 pub struct Failure {
     pub code: &'static str,
     pub meldung: String,
+    /// The technical reason behind a plain `meldung`, for the console only.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
 }
 pub type Result<T> = std::result::Result<T, Failure>;
 pub fn error(code: &'static str, msg: &str) -> Failure {
     Failure {
         code,
         meldung: msg.into(),
+        detail: None,
     }
 }
 fn stale() -> Failure {
@@ -626,6 +630,10 @@ pub struct Controller {
     dir: PathBuf,
     gate: Mutex<()>,
     selection: Mutex<Selection>,
+    /// The probe app (identifier de.hallosaurus.probe) runs beside the real app and shares
+    /// ~/.claude.json and ~/.hallosaurus/ with it. It never lists projects, opens the folder
+    /// dialog or starts a Claude.
+    probe: bool,
 }
 impl Controller {
     pub fn new(dir: PathBuf) -> Self {
@@ -634,7 +642,28 @@ impl Controller {
             plan_server: PlanServer::default(),
             gate: Mutex::new(()),
             selection: Mutex::default(),
+            probe: false,
         }
+    }
+    pub fn with_probe(mut self, probe: bool) -> Self {
+        self.probe = probe;
+        self
+    }
+    /// The first check of every command that could reach the project list, the folder dialog
+    /// or a Claude start, so the probe app stops before any of them.
+    fn unlocked(&self) -> Result<()> {
+        if self.probe {
+            return Err(error(
+                "probe",
+                "In der Probe-App startet kein Claude. Projekte und Claude laufen in der echten App.",
+            ));
+        }
+        Ok(())
+    }
+    /// Gate of the folder dialog in commands::pick_folder: the person who may pick a folder.
+    pub fn folder_picker(&self) -> Result<String> {
+        self.unlocked()?;
+        self.person()
     }
     pub fn page(&self) -> u64 {
         lock(&self.selection).page
@@ -684,6 +713,7 @@ impl Controller {
         lock(&self.selection).access.person().map(str::to_owned)
     }
     pub fn suggestions(&self) -> Result<Vec<Project>> {
+        self.unlocked()?;
         let who = self.person()?;
         let mut list = projects::list()?;
         let saved = projects::records(&self.dir)?;
@@ -695,6 +725,7 @@ impl Controller {
         Ok(list)
     }
     pub fn check_folder(&self, id: &str) -> Result<()> {
+        self.unlocked()?;
         let person = self.person()?;
         let project = projects::find(id)?;
         let active = lock(&self.selection).active.clone();
@@ -709,6 +740,7 @@ impl Controller {
         projects::check(&project, &person, lease.as_deref())
     }
     pub fn attach(&self, output: Channel<Response>, status: Channel<Status>) -> Result<Launch> {
+        self.unlocked()?;
         let _op = lock(&self.gate);
         self.finish_retired();
         let mut state = lock(&self.selection);
@@ -773,6 +805,7 @@ impl Controller {
             .ok_or_else(stale)
     }
     pub fn start(&self, id: Launch, folder: &str, cols: u16, rows: u16) -> Result<()> {
+        self.unlocked()?;
         let _op = lock(&self.gate);
         let s = self.session(id)?;
         {

@@ -1,7 +1,8 @@
 import { db } from '../lib/supabase.js'
 import { identity } from '../lib/identity.js'
 import { kanal, kanalDaten } from './kanaele.js'
-import { captureDraft, clearSentDraft } from './drafts.js'
+import { captureDraft, clearSentDraft, antwortErledigt, antwortVorgang } from './drafts.js'
+import { zumEigenen } from './messages.js'
 
 const attachments = new Map()
 let sending = null
@@ -88,11 +89,16 @@ export async function sendAttachment(onDemoMessage) {
         attachment_name: attachment.file.name, attachment_type: attachment.file.type })
     } else {
       attachment.url ??= await upload(attachment, name)
-      const { error } = await db.rpc('hallo_schreiben', { p_schluessel: key, p_text: draft.text.trim(),
-        p_anhang_url: attachment.url, p_anhang_typ: attachment.file.type, p_kanal: draft.channel })
+      const felder = { p_schluessel: key, p_text: draft.text.trim(),
+        p_anhang_url: attachment.url, p_anhang_typ: attachment.file.type, p_kanal: draft.channel }
+      const { error } = draft.antwort
+        ? await db.rpc('hallo_antworten', { ...felder, p_antwort_auf: draft.antwort.id, p_vorgang: antwortVorgang(draft, attachment.url) })
+        : await db.rpc('hallo_schreiben', felder)
       if (error) throw error
+      zumEigenen(draft.channel)
     }
     clearSentDraft(draft)
+    antwortErledigt(draft)
     remove(draft.channel)
   } catch (error) {
     attachment.error = error.message || 'Bitte versuche es erneut.'

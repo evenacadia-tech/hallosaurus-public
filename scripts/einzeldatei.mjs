@@ -8,7 +8,10 @@ import { build, loadEnv } from 'vite'
 import { readFileSync, readdirSync, writeFileSync, copyFileSync, rmSync, mkdirSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { devTalkMigration, editorialApiMigration, eveningReviewMigration, sharedStyleMigration } from './schema.mjs'
+import {
+  devTalkMigration, editorialApiMigration, eveningReviewMigration, sharedStyleMigration,
+  callMigration, questionsMigration, chatComfortMigration,
+} from './schema.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 // The pages talk to the Supabase project named in .env (or in the environment).
@@ -67,6 +70,9 @@ writeFileSync(join(out,'hallosaurus-dev-talk.sql'), devTalkMigration())
 writeFileSync(join(out,'hallosaurus-deutschlehrer.sql'), editorialApiMigration())
 writeFileSync(join(out,'hallosaurus-deutschlehrer-abend.sql'), eveningReviewMigration())
 writeFileSync(join(out,'hallosaurus-stil-beide.sql'), sharedStyleMigration())
+writeFileSync(join(out,'hallosaurus-gespraeche.sql'), callMigration())
+writeFileSync(join(out,'hallosaurus-fragen.sql'), questionsMigration())
+writeFileSync(join(out,'hallosaurus-chat-komfort.sql'), chatComfortMigration())
 
 if (process.argv[2]) {
   const target = resolve(process.argv[2])

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createServer } from 'vite'
-import { launchBrowser } from './support/browser.mjs'
+import { fulfillEmptyDesktopRpc, launchBrowser } from './support/browser.mjs'
 
 // The device UI of the Windows build (src/desktop/) against a scripted native side. The
 // commands follow src-tauri/src/commands.rs; the real Rust side has its own checks.
@@ -14,19 +14,38 @@ function fakeNative() {
     a: { folderId: 'f-projekt-a', projekt: 'projekt-a', pfad: 'C:\\Projekte\\projekt-a' },
   }
   class Channel { constructor() { this.onmessage = () => {} } }
-  const window = { minimize: async () => {}, toggleMaximize: async () => {}, close: async () => {} }
+  const window = { minimize: async () => {}, toggleMaximize: async () => {}, close: async () => {},
+    isVisible: async () => true, isMinimized: async () => false, isFocused: async () => true }
+  const listeners = {}
   globalThis.__TAURI__ = {
     window: { getCurrentWindow: () => window },
+    event: { listen: async (name, handler) => { listeners[name] = handler; return () => {} } },
     core: {
       Channel,
       async invoke(command, args = {}) {
         const plain = args instanceof Uint8Array ? { raw: new TextDecoder().decode(args) }
           : Object.fromEntries(Object.entries(args).filter(([, v]) => !(v instanceof Channel)))
         calls.push([command, JSON.parse(JSON.stringify(plain))])
-        if (command === 'authorize') return { name: 'Anna', demo: false }
-        if (command === 'suggestions') return [folders.b, folders.a]
+        if (command === 'authorize' && globalThis.__test.authorizeFehler > 0) {
+          globalThis.__test.authorizeFehler--
+          throw { code: 'netz', meldung: 'Keine Verbindung zum Server.' }
+        }
+        if (command === 'authorize') {
+          if (globalThis.__test.holdAuthorize) await new Promise(resolve => { globalThis.__test.finishAuthorize = resolve })
+          return { name: 'Anna', demo: false }
+        }
+        if (command === 'autostart_lesen') return false
+        if (command === 'autostart_setzen') return args.an
+        if (command === 'suggestions') {
+          const suggestions = [folders.b, folders.a]
+          if (globalThis.__test.holdSuggestions) await new Promise(resolve => { globalThis.__test.finishSuggestions = resolve })
+          return suggestions
+        }
         if (command === 'pick_folder') return new Promise(resolve => { globalThis.__test.cancelFolder = () => resolve(null) })
         if (command === 'check_folder' && globalThis.__test.busy) throw { code: 'seat_busy', meldung: 'Platz belegt.' }
+        if (command === 'check_folder' && globalThis.__test.holdCheck) {
+          await new Promise(resolve => { globalThis.__test.finishCheck = resolve })
+        }
         if (command === 'write' && globalThis.__test.writeFails) throw { code: 'input_busy', meldung: 'Eingabe abgelehnt.' }
         if (command === 'start' && globalThis.__test.failStart) {
           return new Promise((_, reject) => {
@@ -52,6 +71,7 @@ function fakeNative() {
   }
   globalThis.__test = {
     calls,
+    listeners,
     output: bytes => attached.output.onmessage(new Uint8Array(bytes).buffer),
     status: (zustand, extra = {}) => attached.status.onmessage({ ...attached.launch, zustand, projekt: 'projekt-b', ...extra }),
     launch: () => attached.launch,
@@ -73,11 +93,10 @@ test('the device asks for a project, runs the terminal and stops or switches its
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   await page.addInitScript(fakeNative)
+  // Part B registers its teardown before the device has finished signing in.
+  await page.addInitScript(() => window.addEventListener('pagehide', () => globalThis.__test?.disposeCall?.()))
   await page.routeWebSocket(/\/realtime\//, () => {})
-  await page.route(/\/rest\/v1\//, route => {
-    const method = new URL(route.request().url()).pathname.split('/').at(-1)
-    route.fulfill({ json: method === 'hallo_wer' ? [{ name: 'Anna', art: 'mensch' }] : method === 'app_config' ? null : [] })
-  })
+  await page.route(/\/rest\/v1\//, fulfillEmptyDesktopRpc)
   const calls = () => page.evaluate(() => __test.calls)
   const named = async name => (await calls()).filter(([command]) => command === name).map(([, args]) => args)
   // With the home menu the app icons sit only there; the home bar leads back first.
@@ -85,15 +104,232 @@ test('the device asks for a project, runs the terminal and stops or switches its
     if (await page.locator('#nav-home').isVisible()) await page.locator('#nav-home').click()
     await page.locator(id).click()
   }
+  const holdDeviceModule = async () => {
+    let release
+    const signedIn = new Promise(resolve => { release = resolve })
+    await page.route(/\/src\/desktop\/index\.js(?:\?|$)/, async route => {
+      await signedIn
+      await route.continue()
+    }, { times: 1 })
+    return release
+  }
 
   // External fonts and a busy machine must not decide the test: wait for the page, not the load event.
   await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort())
-  await page.goto(server.resolvedUrls.local[0] + '#projekt-a', { waitUntil: 'domcontentloaded', timeout: 30000 })
-  await page.locator('#identity-key').fill('fixture-Anna')
-  await page.locator('#identity-form button').click()
+  const releaseFirstDevice = await holdDeviceModule()
+  try {
+    await page.goto(server.resolvedUrls.local[0] + '#projekt-a', { waitUntil: 'domcontentloaded', timeout: 30000 })
+    await page.evaluate(() => { __test.holdAuthorize = true; __test.holdSuggestions = true })
+    await page.locator('#identity-key').fill('fixture-Anna')
+    await page.locator('#identity-form button').click()
+    await page.locator('#identity-overlay').waitFor({ state: 'hidden' })
+  } finally { releaseFirstDevice() }
   const choice = page.getByRole('dialog', { name: 'Welches Projekt?' })
+  const twoFrames = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+  await t.test('a personal sign-in replay leaves the project button visible before device authorization', async () => {
+    await page.waitForFunction(() => __test.finishAuthorize)
+    await appOeffnen('#nav-terminal')
+    await page.getByRole('button', { name: 'Projekt auswählen' }).waitFor()
+    assert.equal(await page.locator('.geraet-terminal-ort').textContent(), 'Kein Projekt aktiv')
+    await page.locator('#nav-home').click()
+  })
+  await t.test('device sign-in waits for the first call report and leaves an accepted call in control', async () => {
+    await page.waitForFunction(() => __test.finishAuthorize)
+    await page.evaluate(() => {
+      __test.holdAuthorize = false
+      __test.finishAuthorize()
+    })
+    await twoFrames()
+    assert.equal(await choice.count(), 0, 'sign-in alone gives no call state')
+    await page.evaluate(async () => {
+      const { melden } = await import('/src/lib/geraet.js')
+      const call = { id: 11, kanal: 'projekt-a', partner: 'Ben', richtung: 'eingehend' }
+      const view = document.createElement('section')
+      view.id = 'fixture-call-view'
+      view.style.cssText = 'position:fixed;top:24px;left:24px;z-index:10'
+      view.innerHTML = '<button aria-pressed="false">Mikrofon</button><button>Auflegen</button>'
+      const [mic, hangUp] = view.querySelectorAll('button')
+      mic.addEventListener('click', () => mic.setAttribute('aria-pressed', 'true'))
+      hangUp.addEventListener('click', () => { hangUp.disabled = true; melden('anruf', null) })
+      document.body.append(view)
+      melden('anruf', { ...call, status: 'klingelt' })
+      melden('app', { app: 'anruf' })
+      melden('anruf', { ...call, status: 'laeuft' })
+      mic.focus()
+    })
+    const view = page.locator('#fixture-call-view')
+    try {
+      await twoFrames()
+      assert.equal(await choice.count(), 0)
+      const mic = view.getByRole('button', { name: 'Mikrofon' })
+      assert.equal(await mic.evaluate(node => document.activeElement === node), true)
+      await page.keyboard.press('Enter')
+      assert.equal(await mic.getAttribute('aria-pressed'), 'true')
+      const hangUp = view.getByRole('button', { name: 'Auflegen' })
+      await hangUp.focus()
+      await page.keyboard.press('Enter')
+      assert.equal(await hangUp.isDisabled(), true)
+      await twoFrames()
+      assert.equal(await choice.count(), 0, 'hang-up alone must not cover the still open call view')
+    } finally { await view.evaluate(node => node.remove()) }
+  })
+  await t.test('a project picker requested by sign-in waits for the already open dialog', async () => {
+    await page.evaluate(async () => {
+      const { melden } = await import('/src/lib/geraet.js')
+      const dialog = document.createElement('dialog')
+      dialog.id = 'fixture-before-project'
+      dialog.innerHTML = '<button autofocus>Offener Dialog</button>'
+      document.body.append(dialog)
+      dialog.showModal()
+      melden('anruf', null)
+      melden('app', { app: document.body.dataset.app })
+    })
+    const dialog = page.locator('#fixture-before-project')
+    try {
+      await twoFrames()
+      assert.equal(await page.locator('.geraet-projektwahl').count(), 0)
+      await page.keyboard.press('Escape')
+      await choice.waitFor()
+    } finally { await dialog.evaluate(node => node.remove()) }
+  })
   await choice.waitFor()
   assert.deepEqual(await named('authorize'), [{ raw: 'fixture-Anna' }])
+
+  const annehmen = async () => {
+    await page.evaluate(async () => {
+      const { melden } = await import('/src/lib/geraet.js')
+      const call = { id: 21, kanal: 'projekt-a', partner: 'Ben', richtung: 'eingehend' }
+      const banner = document.createElement('button')
+      banner.id = 'fixture-anruf-banner'
+      banner.textContent = 'Annehmen'
+      document.body.append(banner)
+      // With part B in the build, its call view (index.html, #anruf-view) already owns #anruf-title. A second
+      // heading with that id would leave getElementById on B's hidden one. Without B, stand in for that view
+      // as index.html has it: hidden, its heading not yet focusable. The stand-in stays in the page flow
+      // (no .view), because without B nothing would hide it again when another app opens.
+      let callView = document.getElementById('anruf-view')
+      if (!callView) {
+        callView = document.createElement('section')
+        callView.id = 'fixture-accepted-call'
+        callView.hidden = true
+        callView.innerHTML = '<h1 id="anruf-title">Anruf</h1><button>Auflegen</button>'
+        document.querySelector('.main').append(callView)
+      }
+      banner.addEventListener('click', () => {
+        // Part B's real banner first clicks the chooser's close button, then opens the call.
+        document.querySelector('.geraet-frage-schliessen')?.click()
+        // Opening it works like showView('anruf') in main.js: show the view, make its heading focusable, focus it.
+        callView.hidden = false
+        callView.classList.remove('hidden')
+        const title = document.getElementById('anruf-title')
+        title.tabIndex = -1
+        title.focus({ preventScroll: true })
+        banner.remove()
+        melden('app', { app: 'anruf' })
+        melden('anruf', { ...call, status: 'laeuft' })
+      }, { once: true })
+      melden('anruf', { ...call, status: 'klingelt' })
+      banner.focus()
+    })
+    await page.keyboard.press('Enter')
+  }
+  const anrufVerlassen = () => page.evaluate(async () => {
+    const { melden } = await import('/src/lib/geraet.js')
+    melden('anruf', null)
+    melden('app', { app: document.body.dataset.app })
+    document.getElementById('fixture-accepted-call')?.remove()
+    document.getElementById('anruf-view')?.classList.add('hidden')
+  })
+
+  await t.test('answering releases a busy project picker and ignores its late suggestions', async () => {
+    await page.waitForFunction(() => __test.finishSuggestions)
+    await page.evaluate(() => {
+      __test.oldSuggestions = __test.finishSuggestions
+      delete __test.finishSuggestions
+    })
+    await annehmen()
+    assert.equal(await choice.count(), 0, 'the picker leaves before its IPC answers')
+    await page.evaluate(() => __test.oldSuggestions())
+    await twoFrames()
+    assert.equal(await choice.count(), 0)
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'anruf-title')
+    await anrufVerlassen()
+    await choice.waitFor()
+  })
+
+  await t.test('a native dialog keeps Tab, Shift+Tab and Escape above a busy project picker', async () => {
+    await page.evaluate(() => {
+      const dialog = document.createElement('dialog')
+      dialog.id = 'fixture-native-dialog'
+      dialog.innerHTML = '<button autofocus>Erster</button><button>Zweiter</button>'
+      document.body.append(dialog)
+      dialog.showModal()
+    })
+    const dialog = page.locator('#fixture-native-dialog')
+    try {
+      const focus = name => dialog.getByRole('button', { name }).evaluate(node => document.activeElement === node)
+      assert.equal(await focus('Erster'), true)
+      await page.keyboard.press('Tab')
+      assert.equal(await focus('Zweiter'), true)
+      await page.keyboard.press('Shift+Tab')
+      assert.equal(await focus('Erster'), true)
+      await page.keyboard.press('Escape')
+      assert.equal(await dialog.isHidden(), true)
+      assert.equal(await choice.isVisible(), true)
+    } finally { await dialog.evaluate(node => node.remove()) }
+  })
+  await t.test('suggestions do not take focus from an incoming call action', async () => {
+    await page.waitForFunction(() => __test.finishSuggestions)
+    await page.evaluate(() => {
+      const accept = document.createElement('button')
+      accept.id = 'fixture-accept-call'
+      accept.textContent = 'Annehmen'
+      // Some part B builds temporarily put the call banner inside the project overlay.
+      document.querySelector('.geraet-projektwahl').prepend(accept)
+      accept.focus()
+      __test.holdSuggestions = false
+      __test.finishSuggestions()
+    })
+    const accept = page.locator('#fixture-accept-call')
+    try {
+      await choice.getByRole('button', { name: /Projekt B/ }).waitFor()
+      assert.equal(await accept.evaluate(node => document.activeElement === node), true)
+    } finally { await accept.evaluate(node => node.remove()) }
+  })
+  await t.test('answering with an enabled close button resumes the automatic project picker after the call', async () => {
+    await annehmen()
+    assert.equal(await choice.count(), 0)
+    await anrufVerlassen()
+    await choice.getByRole('button', { name: /Projekt B/ }).waitFor()
+  })
+  await t.test('answering cancels a held folder check without starting the selected project', async () => {
+    await page.evaluate(() => { __test.holdCheck = true })
+    await choice.getByRole('button', { name: /Projekt B/ }).click()
+    await page.waitForFunction(() => __test.finishCheck)
+    await annehmen()
+    assert.equal(await choice.count(), 0)
+    await page.evaluate(() => {
+      __test.holdCheck = false
+      __test.finishCheck()
+      delete __test.finishCheck
+    })
+    await twoFrames()
+    assert.deepEqual(await named('start'), [])
+    await anrufVerlassen()
+    await choice.getByRole('button', { name: /Projekt B/ }).waitFor()
+  })
+  await t.test('an explicit project request can take over while the last call status is still open', async () => {
+    await annehmen()
+    assert.equal(await choice.count(), 0)
+    await page.locator('.geraet-status').click()
+    await page.getByRole('button', { name: 'Projekt auswählen' }).click()
+    await choice.getByRole('button', { name: /Projekt B/ }).waitFor()
+    await anrufVerlassen()
+    await page.evaluate(async () => {
+      const { melden } = await import('/src/lib/geraet.js')
+      melden('oeffnen', { app: 'chat' })
+    })
+  })
 
   // Casing: a child of <html> beside the display, dragged as a whole, with only
   // minimize and close. The body is the display, so its fixed
@@ -140,8 +376,32 @@ test('the device asks for a project, runs the terminal and stops or switches its
   await t.test('a busy seat focuses the retry action', async () => assert.ok(await focused(retry)))
   await page.evaluate(() => { __test.busy = false })
 
-  await choice.getByRole('button', { name: /Projekt B/ }).click()
-  await choice.waitFor({ state: 'detached' })
+  await t.test('a checked project starts without opening its terminal during a call', async () => {
+    await page.evaluate(() => { __test.holdCheck = true })
+    await choice.getByRole('button', { name: /Projekt B/ }).click()
+    await page.waitForFunction(() => __test.finishCheck)
+    await page.evaluate(async () => {
+      const { melden, beobachten } = await import('/src/lib/geraet.js')
+      __test.openedDuringCall = []
+      __test.unwatchOpen = beobachten('oeffnen', value => __test.openedDuringCall.push(value.app))
+      melden('anruf', { id: 11, kanal: 'projekt-a', status: 'klingelt', partner: 'Ben' })
+      __test.holdCheck = false
+      __test.finishCheck()
+    })
+    try {
+      await choice.waitFor({ state: 'detached' })
+      await page.waitForFunction(() => __test.calls.some(([name]) => name === 'start'))
+      assert.deepEqual(await page.evaluate(() => __test.openedDuringCall), [])
+      assert.equal(await page.locator('#terminal-view').isVisible(), false)
+    } finally {
+      await page.evaluate(async () => {
+        const { melden } = await import('/src/lib/geraet.js')
+        __test.unwatchOpen()
+        melden('anruf', null)
+      })
+    }
+  })
+  if (!(await page.locator('#terminal-view').isVisible())) await appOeffnen('#nav-terminal')
   await page.locator('#terminal-view .xterm').waitFor()
   assert.equal(await page.locator('#terminal-view').isVisible(), true)
   const [start] = await named('start')
@@ -203,6 +463,18 @@ test('the device asks for a project, runs the terminal and stops or switches its
   await page.evaluate(() => __test.status('bereit', { hintergrund: ['npm test'] }))
   assert.equal(await page.locator('.geraet-hintergrund').textContent(), 'Läuft weiter: npm test')
 
+  await t.test('closing the project picker keeps focus on a casing button', async () => {
+    await status.click()
+    await page.getByRole('button', { name: 'Projekt wechseln' }).click()
+    await choice.getByRole('button', { name: /Projekt B/ }).waitFor()
+    const fensterTaste = casing.getByRole('button', { name: 'Fenster minimieren' })
+    await fensterTaste.focus()
+    assert.ok(await focused(fensterTaste))
+    await choice.getByRole('button', { name: 'Projektwahl schließen' }).evaluate(node => node.click())
+    await choice.waitFor({ state: 'detached' })
+    assert.ok(await focused(fensterTaste))
+  })
+
   // A confirmed switch closes the old session before the new one starts.
   await status.click()
   await page.getByRole('button', { name: 'Projekt wechseln' }).click()
@@ -212,7 +484,8 @@ test('the device asks for a project, runs the terminal and stops or switches its
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)))
     await page.keyboard.type('x')
     assert.equal((await named('write')).length, before)
-    assert.ok(await choice.evaluate(node => node.contains(document.activeElement)))
+    assert.ok(await choice.evaluate(node => node.contains(document.activeElement)),
+      await page.evaluate(() => `Focus remained on ${document.activeElement?.outerHTML.slice(0, 140)}`))
   })
   await t.test('background navigation keeps keyboard focus in the picker', async () => {
     await choice.getByRole('button', { name: /Projekt B/ }).focus()
@@ -257,8 +530,17 @@ test('the device asks for a project, runs the terminal and stops or switches its
     assert.equal(await alert.isVisible(), false, 'a resize during startup is not a launch error')
     await page.setViewportSize({ width: 450, height: 850 })
     await page.waitForFunction(() => !!__test.rejectResize)
-    await page.evaluate(() => __test.rejectStart())
+    await page.evaluate(async () => {
+      const { melden } = await import('/src/lib/geraet.js')
+      melden('app', { app: 'anruf' })
+      melden('anruf', { id: 31, kanal: 'projekt-a', status: 'laeuft', partner: 'Ben' })
+      __test.rejectStart()
+    })
     const message = 'claude.exe fehlt im Suchpfad.'
+    await alert.waitFor()
+    await twoFrames()
+    assert.equal(await choice.count(), 0, 'an automatic retry must not cover an accepted call')
+    await anrufVerlassen()
     await choice.getByText(message, { exact: true }).waitFor()
     await page.evaluate(() => {
       __test.rejectResize()
@@ -282,14 +564,161 @@ test('the device asks for a project, runs the terminal and stops or switches its
     await page.waitForFunction(() => document.querySelector('.kanal.aktiv .kanal-name').textContent === 'Projekt B')
     assert.equal(await alert.isVisible(), false)
   })
+  await t.test('the settings offer autostart, off by default, and a hint choice brings the window forward', async () => {
+    const schalter = page.locator('#settings-view #autostart-schalter')
+    await appOeffnen('#nav-settings')
+    await schalter.waitFor()
+    assert.equal(await schalter.isChecked(), false)
+    assert.deepEqual(await named('autostart_lesen'), [{}])
+    // The real app has no Codex switch, but tells part B that the device answers "Nur wir".
+    assert.equal(await page.locator('#codex-probe-wahl').count(), 0)
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.codexProbe), 'aus')
+    // The checkbox keeps its size beside its label.
+    const box = await schalter.boundingBox()
+    const label = await page.locator('.autostart-karte span').boundingBox()
+    assert.ok(box.width <= 20 && box.height <= 20, JSON.stringify(box))
+    assert.ok(label.x >= box.x + box.width && label.width > 100, JSON.stringify({ box, label }))
+    await schalter.check()
+    await page.waitForFunction(() => __test.calls.some(([c]) => c === 'autostart_setzen'))
+    assert.deepEqual(await named('autostart_setzen'), [{ an: true }])
+    assert.equal(await schalter.isChecked(), true)
+    await page.evaluate(async () => {
+      const { melden } = await import('/src/lib/geraet.js')
+      melden('anruf', { id: 7, kanal: 'projekt-b', status: 'klingelt', richtung: 'eingehend', partner: 'Ben' })
+      __test.listeners['anruf-aktion']({ payload: { id: 7, aktion: 'oeffnen' } })
+      melden('anruf', null)
+    })
+    await page.waitForFunction(() => __test.calls.some(([c]) => c === 'fenster_nach_vorn'))
+  })
+  await t.test('a real reload leaves an incoming call and its hint for the new page to confirm', async () => {
+    await page.evaluate(async () => {
+      const { melden } = await import('/src/lib/geraet.js')
+      const ipc = __TAURI__.core.invoke
+      __TAURI__.window.getCurrentWindow().isFocused = async () => false
+      __TAURI__.core.invoke = (command, args) => {
+        if (sessionStorage.getItem('test-call-pagehide') && command.startsWith('anruf_')) {
+          const calls = JSON.parse(sessionStorage.getItem('test-call-pagehide'))
+          sessionStorage.setItem('test-call-pagehide', JSON.stringify([...calls, [command, args]]))
+        }
+        return ipc(command, args)
+      }
+      melden('anruf', { id: 91, kanal: 'projekt-b', status: 'klingelt', richtung: 'eingehend', partner: 'Ben' })
+      // Same disposal as part B, in the non-capturing phase of the real browser event.
+      __test.disposeCall = () => {
+        sessionStorage.setItem('test-call-pagehide', '[]')
+        melden('anruf', null)
+      }
+    })
+    await page.waitForFunction(() => __test.calls.some(([command, args]) => command === 'anruf_melden' && args.id === 91))
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 })
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('test-call-pagehide')), '[]',
+      'the old page received pagehide and issued neither a definitive stop nor a hint dismissal')
+    await page.waitForFunction(() => 'anruf-aktion' in __test.listeners)
+    await page.evaluate(async () => {
+      const { melden } = await import('/src/lib/geraet.js')
+      __TAURI__.window.getCurrentWindow().isFocused = async () => false
+      melden('anruf', { id: 91, kanal: 'projekt-b', status: 'klingelt', richtung: 'eingehend', partner: 'Ben' })
+    })
+    await page.waitForFunction(() => __test.calls.some(([command, args]) => command === 'anruf_melden' && args.id === 91))
+    assert.ok((await named('anruf_klingelton')).some(({ id, an }) => id === 91 && an))
+  })
   await page.evaluate(() => localStorage.removeItem('hallosaurus_key'))
-  await page.reload()
-  await page.locator('#identity-key').fill('123')
-  await page.locator('#identity-form button').click()
+  const releaseDemoDevice = await holdDeviceModule()
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 })
+    await page.locator('#identity-key').fill('123')
+    await page.locator('#identity-form button').click()
+    await page.locator('#identity-overlay').waitFor({ state: 'hidden' })
+  } finally { releaseDemoDevice() }
   await page.locator('#nav-terminal').click()
-  await page.getByText('Vorführzugang ohne Claude').waitFor()
+  await t.test('a demo sign-in replay keeps its notice after the device renders', async () => {
+    const location = page.locator('.geraet-terminal-ort')
+    await location.waitFor()
+    assert.equal(await page.locator('.geraet-wechseln').isHidden(), true)
+    assert.equal(await location.textContent(), 'Vorführzugang ohne Claude')
+  })
   await t.test('the desktop demo focuses the terminal title', async () => {
     assert.ok(await focused(page.locator('#terminal-title')))
   })
+  await t.test('the demo key 123 gets no voice side: no hint listener and no autostart switch', async () => {
+    await appOeffnen('#nav-settings')
+    await page.locator('#settings-view .einstellung').first().waitFor()
+    assert.equal(await page.locator('#autostart-wahl').count(), 0)
+    assert.equal(await page.evaluate(() => 'anruf-aktion' in __test.listeners), false)
+    assert.deepEqual(await page.evaluate(() => __test.calls.map(([c]) => c)
+      .filter(c => c.startsWith('autostart') || c.startsWith('anruf') || c === 'fenster_nach_vorn')), [])
+  })
+  assert.deepEqual(errors, [])
+})
+
+test('the probe app names itself in the chin and never asks for a project or starts a Claude', async t => {
+  const server = await createServer({ mode: 'desktop', cacheDir: 'node_modules/.vite/desktop-ui-probe', logLevel: 'error',
+    optimizeDeps: { include: ['@xterm/xterm', '@xterm/addon-fit', '@xterm/addon-unicode11'] },
+    server: { host: '127.0.0.1', port: 0, hmr: false },
+    define: {
+      'import.meta.env.VITE_SUPABASE_URL': '"https://desktop.example.invalid"', 'import.meta.env.VITE_SUPABASE_ANON': '"fixture"',
+      'import.meta.env.VITE_PROBE': '"1"',
+    } })
+  await server.listen()
+  t.after(() => server.close())
+  const browser = await launchBrowser()
+  t.after(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 410, height: 850 } })
+  page.setDefaultTimeout(7000)
+  const errors = []
+  page.on('pageerror', e => errors.push(e.message))
+  await page.addInitScript(fakeNative)
+  await page.routeWebSocket(/\/realtime\//, () => {})
+  await page.route(/\/rest\/v1\//, fulfillEmptyDesktopRpc)
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, route => route.abort())
+  await page.goto(server.resolvedUrls.local[0] + '#projekt-a', { waitUntil: 'domcontentloaded', timeout: 30000 })
+
+  const tag = page.locator('html > .geraet-gehaeuse .geraet-kinn .geraet-probe')
+  assert.equal(await tag.textContent(), 'PROBE')
+  const display = await page.locator('body').boundingBox()
+  assert.ok((await tag.boundingBox()).y > display.y + display.height, 'PROBE sitzt im Kinn unter dem Display.')
+
+  // A personal sign-in would authorize and open the project choice in the real app.
+  await page.evaluate(() => { __test.authorizeFehler = 1 })
+  await page.locator('#identity-key').fill('fixture-Anna')
+  await page.locator('#identity-form button').click()
+  // A failed device sign-in asks for an explicit reload and never retries on its own.
+  await page.locator('.geraet-terminal-ort', { hasText: 'Keine Verbindung zum Server. Bitte lade Hallosaurus neu' }).waitFor({ state: 'attached' })
+  await page.waitForTimeout(1200)
+  assert.equal(await page.getByRole('dialog', { name: 'Welches Projekt?' }).count(), 0)
+  const button = page.locator('.geraet-wechseln')
+  assert.equal(await button.isHidden(), true)
+  assert.equal(await button.isDisabled(), true)
+  await button.evaluate(node => { node.hidden = false; node.disabled = false; node.click() })
+  await page.waitForTimeout(200)
+  const native = (await page.evaluate(() => __test.calls)).map(([command]) => command)
+  // Autostart stays locked in the probe; the device is never asked.
+  const autostart = page.locator('#settings-view #autostart-schalter')
+  await autostart.waitFor({ state: 'attached' })
+  assert.equal(await autostart.isDisabled(), true)
+  assert.equal(await page.locator('#autostart-hinweis').textContent(), 'In der Probe-App bleibt der Autostart aus.')
+  for (const command of ['suggestions', 'pick_folder', 'check_folder', 'attach', 'start', 'autostart_lesen', 'autostart_setzen']) {
+    assert.equal(native.includes(command), false, `${command} in der Probe: ${native.join(', ')}`)
+  }
+  // The hidden "switch" key does not sign in again or open a project.
+  assert.deepEqual(
+    (await page.evaluate(() => __test.calls)).filter(([command]) => command === 'authorize').map(([, args]) => args),
+    [{ raw: 'fixture-Anna' }])
+  // The switch "Codex (Probe)" (docs/anrufe.md 7a): off by default, its state on <html> from the
+  // start and as window event; switching it starts nothing native.
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.codexProbe), 'aus')
+  const codexSchalter = page.locator('#settings-view #codex-probe-schalter')
+  await codexSchalter.waitFor({ state: 'attached' })
+  assert.equal(await codexSchalter.isChecked(), false)
+  await page.evaluate(() => {
+    window.__codexProbe = []
+    window.addEventListener('hallosaurus-codex-probe', event => window.__codexProbe.push(event.detail))
+  })
+  await codexSchalter.evaluate(node => node.click())
+  await codexSchalter.evaluate(node => node.click())
+  assert.deepEqual(await page.evaluate(() => window.__codexProbe), [{ an: true }, { an: false }])
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.codexProbe), 'aus')
+  assert.ok(!(await page.evaluate(() => __test.calls)).some(([command]) => command.startsWith('codex_')))
+  assert.ok(await page.evaluate(() => 'codex-ereignis' in __test.listeners), 'listens to the native Codex bridge')
   assert.deepEqual(errors, [])
 })

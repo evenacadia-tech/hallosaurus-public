@@ -220,15 +220,28 @@ async function openWindow() {
   }
 }
 
+// The × only hides (ADR 0001, addendum of 2 December 2026): the process keeps running in the
+// tray. "Öffnen" in the tray menu shares its native path with fenster_nach_vorn, and
+// hallosaurus_beenden runs the same shutdown as "Hallosaurus beenden" in the tray menu.
 async function closeWindow({ app, page }) {
+  const native = (command, args = {}) => page.evaluate(([name, values]) => window.__TAURI_INTERNALS__.invoke(name, values), [command, args])
+  const visible = () => native('plugin:window|is_visible', { label: 'main' })
+  await page.getByRole('button', { name: 'Fenster schließen', exact: true }).click()
+  await setTimeout(800)
+  assert.equal(app.exitCode, null, 'Das × beendet den Prozess nicht.')
+  assert.equal(await visible(), false, 'Das × versteckt das Fenster in den Infobereich.')
+  await native('fenster_nach_vorn')
+  await setTimeout(500)
+  assert.equal(await visible(), true, '„Öffnen“ zeigt das Fenster wieder.')
   const stopped = once(app, 'exit')
   const timer = globalThis.setTimeout(() => {
     if (app.exitCode === null) app.kill()
   }, 8000)
   try {
-    await page.getByRole('button', { name: 'Fenster schließen', exact: true }).click().catch(() => {})
+    // The page goes away with the process, so the call itself may fail.
+    await native('hallosaurus_beenden').catch(() => {})
     const [code] = await stopped
-    assert.equal(code, 0, 'Das Hauptfenster schließt den Prozess regulär.')
+    assert.equal(code, 0, '„Hallosaurus beenden“ beendet den Prozess regulär.')
   } finally {
     clearTimeout(timer)
   }

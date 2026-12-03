@@ -138,7 +138,10 @@ test('on an older server the API request stays in the form until the user choose
   await page.route('**/rest/v1/rpc/hallo_stil_erfassen', route => route.fulfill({
     status:404,json:{code:'PGRST202',message:'Function missing'},
   }))
-  await page.getByRole('button',{name:'Für Stilbeispiele markieren'}).first().click()
+  const mark = page.getByRole('button',{name:'Für Stilbeispiele markieren'}).first()
+  // With a mouse the message actions are reachable while their message is hovered.
+  await page.locator('.msg-row').filter({ has: mark }).first().hover()
+  await mark.click()
   const form = page.locator('#writing-form')
   await form.getByLabel('Zielgruppe').fill('Nutzer')
   await form.getByLabel('Bearbeitung').selectOption('api')

@@ -11,6 +11,7 @@ export function startPresence(myName) {
       s.textContent = online ? 'online' : 'offline'
       s.style.color = online ? 'var(--online)' : ''
     }
+    document.dispatchEvent(new CustomEvent('hallosaurus:presence', { detail: { online } }))
   }).subscribe(async st => {
     if (st === 'SUBSCRIBED') await ch.track({ user: myName })
   })

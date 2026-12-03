@@ -251,6 +251,30 @@ html.desktop-shell body.neu-theme {
   pointer-events: none;
 }
 .geraet-kinn > * { pointer-events: auto; }
+/* Autostart switch in the settings (src/desktop/sprache.js). .workspace input in tresor.css
+   stretches every input to the full width; the checkbox keeps its own small size. */
+#settings-view .autostart-karte { display: flex; align-items: center; gap: 10px; }
+#settings-view .autostart-karte input[type=checkbox] {
+  flex: none;
+  width: 18px;
+  min-width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--farbe-akzent-text);
+}
+/* Probe build only (VITE_PROBE): a red tag in the chin tells it apart from the real device. */
+.geraet-probe {
+  flex: none;
+  margin-right: 8px;
+  padding: 4px 7px 3px;
+  border-radius: 6px;
+  color: #fff;
+  background: #a23639;
+  font: 800 10px/1 system-ui, sans-serif;
+  letter-spacing: .14em;
+  cursor: default;
+}
 .geraet-status {
   display: flex;
   align-items: center;

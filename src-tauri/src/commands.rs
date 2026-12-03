@@ -43,7 +43,7 @@ pub async fn suggestions(device: Device<'_>) -> Result<Vec<Project>> {
 }
 #[tauri::command]
 pub async fn pick_folder(app: AppHandle, device: Device<'_>) -> Result<Option<Project>> {
-    device.person()?;
+    device.folder_picker()?;
     run(move || {
         let Some(path) = app
             .dialog()

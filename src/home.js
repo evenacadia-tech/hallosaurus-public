@@ -7,6 +7,13 @@ import { kanal, kanalDaten } from './chat/kanaele.js'
 
 const byId = id => document.getElementById(id)
 
+// The Fragen-Ablage reports open questions as 'hallosaurus-fragen' { offen, anMich }. A
+// question to me marks the chat icon with its own class: opening the chat clears only .on, the
+// unread messages, so neither marker clears the other.
+window.addEventListener('hallosaurus-fragen', ({ detail }) => {
+  byId('chat-badge')?.classList.toggle('frage', Number(detail?.anMich) > 0)
+})
+
 // The same words as the device's own status line (src/desktop/index.js); a requested stop
 // reads „Stopp angefordert“
 const ZUSTAENDE = {
@@ -36,7 +43,29 @@ export function initEinstellungen() {
   })
 }
 
+export function showCallButtons(partner, status) {
+  const labels = {
+    offline: partner + ' anrufen, offline',
+    online: partner + ' anrufen, online',
+    aktiv: 'Zum laufenden Gespräch mit ' + partner,
+    nur_wir: 'Zum Gespräch mit ' + partner + ' (Nur wir aktiv)',
+  }
+  for (const id of ['home-call-btn', 'chat-call-btn']) {
+    const button = byId(id)
+    button.dataset.anrufZustand = status
+    button.setAttribute('aria-label', labels[status])
+    button.title = labels[status]
+  }
+}
+
+document.addEventListener('hallosaurus:presence', ({ detail: { online } }) => {
+  byId('widget-mensch-online').textContent = online ? 'online' : 'offline'
+  byId('widget-mensch-punkt').classList.toggle('online', online)
+})
+
 export function namenZeigen(meinName, andererName) {
+  byId('widget-mensch-name').textContent = andererName
+  showCallButtons(andererName, 'offline')
   byId('widget-eigener-name').textContent = `${genitiv(meinName)} Claude`
   byId('widget-anderer-name').textContent = `${genitiv(andererName)} Claude`
 }

@@ -33,6 +33,15 @@ export function initDesktop() {
   status.textContent = 'Hallosaurus'
   status.hidden = true
   const kinn = teil('div', 'geraet-kinn')
+  // The probe app (scripts/desktop-build.mjs --probe) runs beside the real one and has no title
+  // bar, so the chin names it; otherwise both devices would look the same.
+  if (import.meta.env.VITE_PROBE === '1') {
+    const probe = teil('span', 'geraet-probe')
+    probe.textContent = 'PROBE'
+    probe.title = 'Hallosaurus Probe · ohne Claude'
+    kinn.append(probe)
+    root.dataset.probe = ''
+  }
   kinn.append(status)
 
   const stopp = teil('button', 'geraet-stopp')
@@ -70,6 +79,8 @@ export function initDesktop() {
     status.hidden = false
     stopp.hidden = false
     import('./desktop/index.js').then(device => device.geraetStarten({ status, stopp }))
+    // Ringing, the Windows call hint and autostart (voice calls, part A).
+    import('./desktop/sprache.js').then(sprache => sprache.spracheStarten())
   }
   return true
 }

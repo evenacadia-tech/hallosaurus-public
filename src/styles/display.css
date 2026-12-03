@@ -140,6 +140,10 @@
 }
 [data-farbquelle="geraet"] .view > .workspace-heading { background: var(--farbe-display); color: var(--farbe-text); }
 .neu-theme .workspace-heading h1 { min-width: 0; margin: 0; font-size: 18px; line-height: 1.2; letter-spacing: -.02em; }
+#chat-call-btn { margin-left: auto; flex: 0 0 44px; }
+@media (max-width: 640px) {
+  .desktop-shell #chat-call-btn { margin-right: -4px; }
+}
 .neu-theme .workspace-heading .app-back {
   display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; flex: 0 0 44px;
   color: inherit; background: transparent; border: 0; border-radius: 9px; box-shadow: none; cursor: pointer;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
-import { launchBrowser } from './browser.mjs'
+import { fulfillEmptyDesktopRpc, launchBrowser } from './browser.mjs'
 
 // The stop call crosses the test bridge into the same two live Rust controllers as the Git tools.
 export async function clickStop(cacheDir, launch, submit, waitForHint) {
@@ -26,10 +26,7 @@ export async function clickStop(cacheDir, launch, submit, waitForHint) {
       }}}
     },launch)
     await page.routeWebSocket(/\/realtime\//,()=>{})
-    await page.route(/\/rest\/v1\//,route=>{
-      const method=new URL(route.request().url()).pathname.split('/').at(-1)
-      return route.fulfill({json:method==='hallo_wer'?[{name:'Anna',art:'mensch'}]:method==='app_config'?null:[]})
-    })
+    await page.route(/\/rest\/v1\//,fulfillEmptyDesktopRpc)
     await page.goto(vite.resolvedUrls.local[0]+'#projekt-a',{waitUntil:'domcontentloaded'})
     await page.locator('#identity-key').fill('fixture-Anna')
     await page.locator('#identity-form button').click()

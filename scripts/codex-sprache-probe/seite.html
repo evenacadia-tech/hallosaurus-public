@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hallosaurus · Sprachprobe</title>
+</head>
+<body>
+<p>Automatische Sprachprobe von Hallosaurus. Der Browser läuft stumm (--mute-audio).</p>
+<audio id="rueckspur" autoplay></audio>
+<script type="module">
+// Test page of scripts/codex-sprache-probe.mjs --echt. One RTCPeerConnection to Codex: one sending audio track from a Web Audio graph that stays
+// silent until Node has seen `connected`, then plays each WAV question once; an event data channel;
+// recording of the remote track only. Node drives it through window.probe and receives the SDP offer
+// through the exposed window.hallosaurusSdp, which answers with Codex' SDP.
+const z = {
+  pc: null, kanal: null, ctx: null, eingang: null, spur: null, sender: null,
+  fern: null, analyse: null, analyseEnergie: 0, analyseDauer: 0, aufnahme: null,
+  ereignisse: {}, puffer: new Map(), takt: null,
+}
+
+const warte = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+async function base64(blob) {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  let text = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(text)
+}
+
+async function laden(name) {
+  if (z.puffer.has(name)) return z.puffer.get(name)
+  const antwort = await fetch(`/wav/${name}.wav`)
+  if (!antwort.ok) throw new Error(`WAV ${name} fehlt`)
+  const puffer = await z.ctx.decodeAudioData(await antwort.arrayBuffer())
+  z.puffer.set(name, puffer)
+  return puffer
+}
+
+window.probe = {
+  async vorbereiten(namen = []) {
+    const ctx = new AudioContext({ sampleRate: 48000 })
+    if (ctx.state !== 'running') await Promise.race([ctx.resume(), warte(2000)])
+    if (ctx.state !== 'running') throw new Error(`AudioContext ${ctx.state}`)
+    const ziel = ctx.createMediaStreamDestination()
+    const eingang = ctx.createGain()
+    eingang.connect(ziel)
+    const spur = ziel.stream.getAudioTracks()[0]
+    const pc = new RTCPeerConnection()
+    const sender = pc.addTrack(spur, ziel.stream)
+    const kanal = pc.createDataChannel('oai-events')
+    // Every error-like event goes to Node at once (window.hallosaurusKanal), where a quota or 429
+    // sign ends the run. Transcripts and audio events stay on the page.
+    kanal.addEventListener('message', ereignis => {
+      let daten = null
+      try { daten = JSON.parse(ereignis.data) } catch {}
+      const typ = daten && typeof daten === 'object' ? String(daten.type ?? 'ohne-typ') : 'unlesbar'
+      z.ereignisse[typ] = (z.ereignisse[typ] ?? 0) + 1
+      const gescheitert = typ === 'response.done' && daten.response?.status && daten.response.status !== 'completed'
+      if (/error|failed|rate_limits/.test(typ) || gescheitert) {
+        const meldung = {
+          type: typ, error: daten.error ?? null, status: daten.response?.status ?? null,
+          status_details: daten.response?.status_details ?? null, rate_limits: daten.rate_limits ?? null,
+        }
+        Promise.resolve().then(() => window.hallosaurusKanal?.(meldung)).catch(() => {})
+      }
+    })
+    pc.addEventListener('track', ereignis => {
+      if (ereignis.track.kind !== 'audio' || z.fern) return
+      z.fern = new MediaStream([ereignis.track])
+      // Played into the muted browser so Chrome pulls the audio (stats and Web Audio need a sink).
+      const audio = document.getElementById('rueckspur')
+      audio.srcObject = z.fern
+      audio.play().catch(() => {})
+      const analyse = ctx.createAnalyser()
+      analyse.fftSize = 2048
+      ctx.createMediaStreamSource(z.fern).connect(analyse)
+      z.analyse = analyse
+      window.hallosaurusZustand('track')
+    })
+    pc.addEventListener('connectionstatechange', () => window.hallosaurusZustand(pc.connectionState))
+    Object.assign(z, { pc, kanal, ctx, eingang, spur, sender })
+    // Second level measure next to getStats: RMS of the remote track summed over time.
+    const werte = new Float32Array(2048)
+    let zuletzt = performance.now()
+    z.takt = setInterval(() => {
+      const jetzt = performance.now()
+      const dt = Math.min((jetzt - zuletzt) / 1000, 0.2)
+      zuletzt = jetzt
+      if (!z.analyse) return
+      z.analyse.getFloatTimeDomainData(werte)
+      let summe = 0
+      for (const wert of werte) summe += wert * wert
+      z.analyseEnergie += (summe / werte.length) * dt
+      z.analyseDauer += dt
+    }, 50)
+    for (const name of namen) await laden(name)
+    return { stimmen: namen.length }
+  },
+
+  async verbinden(iceMs) {
+    const { pc } = z
+    await pc.setLocalDescription(await pc.createOffer())
+    if (pc.iceGatheringState !== 'complete') {
+      await new Promise(resolve => {
+        const fertig = () => {
+          if (pc.iceGatheringState !== 'complete') return
+          pc.removeEventListener('icegatheringstatechange', fertig)
+          resolve()
+        }
+        pc.addEventListener('icegatheringstatechange', fertig)
+        setTimeout(resolve, iceMs)
+      })
+    }
+    const antwort = await window.hallosaurusSdp(pc.localDescription.sdp)
+    await pc.setRemoteDescription({ type: 'answer', sdp: antwort })
+    return true
+  },
+
+  async warteVerbunden(ms) {
+    const ende = performance.now() + ms
+    while (z.pc.connectionState !== 'connected') {
+      if (['failed', 'closed'].includes(z.pc.connectionState)) throw new Error(`Verbindung ${z.pc.connectionState}`)
+      if (performance.now() > ende) throw new Error(`keine Verbindung nach ${ms} ms (${z.pc.connectionState})`)
+      await warte(100)
+    }
+    while (!z.fern) {
+      if (performance.now() > ende) throw new Error('keine entfernte Tonspur')
+      await warte(100)
+    }
+    return { verbindung: z.pc.connectionState, ice: z.pc.iceConnectionState }
+  },
+
+  async pegel() {
+    let energie = 0
+    let dauer = 0
+    let gefunden = false
+    const bericht = await z.pc.getStats()
+    bericht.forEach(eintrag => {
+      if (eintrag.type !== 'inbound-rtp' || eintrag.kind !== 'audio') return
+      if (typeof eintrag.totalSamplesDuration !== 'number') return
+      gefunden = true
+      energie += eintrag.totalAudioEnergy ?? 0
+      dauer += eintrag.totalSamplesDuration
+    })
+    return { gefunden, energie, dauer, analyseEnergie: z.analyseEnergie, analyseDauer: z.analyseDauer }
+  },
+
+  aufnahmeStart() {
+    if (!z.fern) return false
+    const typ = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : ''
+    const recorder = new MediaRecorder(z.fern, typ ? { mimeType: typ } : undefined)
+    const teile = []
+    recorder.addEventListener('dataavailable', ereignis => { if (ereignis.data.size) teile.push(ereignis.data) })
+    // 'stop' fires after the last 'dataavailable', so awaiting it keeps the final chunk.
+    const fertig = new Promise(resolve => recorder.addEventListener('stop', resolve, { once: true }))
+    recorder.start(1000)
+    z.aufnahme = { recorder, teile, fertig, typ: recorder.mimeType || 'audio/webm' }
+    return true
+  },
+
+  async aufnahmeStop() {
+    const aufnahme = z.aufnahme
+    if (!aufnahme) return null
+    z.aufnahme = null
+    if (aufnahme.recorder.state !== 'inactive') aufnahme.recorder.stop()
+    await aufnahme.fertig
+    const blob = new Blob(aufnahme.teile, { type: aufnahme.typ })
+    return { typ: blob.type, groesse: blob.size, daten: await base64(blob) }
+  },
+
+  // Plays one WAV question once into the sending track; resolves when it ended.
+  async abspielen(name) {
+    const puffer = await laden(name)
+    const quelle = z.ctx.createBufferSource()
+    quelle.buffer = puffer
+    quelle.connect(z.eingang)
+    const ende = new Promise(resolve => quelle.addEventListener('ended', resolve, { once: true }))
+    quelle.start()
+    await ende
+    quelle.disconnect()
+    return puffer.duration
+  },
+
+  // replaceTrack(null) mutes the line to Codex; false puts the Web Audio track back.
+  async stumm(an) {
+    if (!z.sender) return false
+    await z.sender.replaceTrack(an ? null : z.spur)
+    return z.sender.track === null
+  },
+
+  ereignisse() { return { ...z.ereignisse } },
+
+  async schliessen() {
+    if (z.aufnahme) await window.probe.aufnahmeStop()
+    clearInterval(z.takt)
+    try { await z.sender?.replaceTrack(null) } catch {}
+    try { z.kanal?.close() } catch {}
+    try { z.pc?.close() } catch {}
+    z.spur?.stop()
+    try { await z.ctx?.close() } catch {}
+    return true
+  },
+}
+</script>
+</body>
+</html>

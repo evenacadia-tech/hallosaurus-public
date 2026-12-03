@@ -543,3 +543,93 @@ fn reloading_revokes_launch_without_waiting_for_start_gate() {
     );
     assert_eq!(app.person().unwrap_err().code, "not_authorized");
 }
+
+#[test]
+fn probe_locks_projects_folder_dialog_and_claude_start_for_a_signed_in_human() {
+    let unknown = Launch {
+        launch_id: Uuid::new_v4(),
+        generation: 99,
+    };
+    // The same human passes these gates in the real app, so a probe error below is the lock,
+    // not a missing login.
+    let real = Controller::new(PathBuf::new());
+    lock(&real.selection).access = Access::Human("Anna".into());
+    assert_eq!(real.folder_picker().unwrap(), "Anna");
+    assert_eq!(
+        real.start(unknown, "unbekannt", 80, 24).unwrap_err().code,
+        "stale_launch"
+    );
+    real.attach(Channel::new(|_| Ok(())), Channel::new(|_| Ok(())))
+        .unwrap();
+
+    let probe = Controller::new(PathBuf::new()).with_probe(true);
+    lock(&probe.selection).access = Access::Human("Anna".into());
+    assert_eq!(probe.suggestions().unwrap_err().code, "probe");
+    assert_eq!(probe.folder_picker().unwrap_err().code, "probe");
+    assert_eq!(probe.check_folder("unbekannt").unwrap_err().code, "probe");
+    assert_eq!(
+        probe
+            .attach(Channel::new(|_| Ok(())), Channel::new(|_| Ok(())))
+            .err()
+            .unwrap()
+            .code,
+        "probe"
+    );
+    assert!(lock(&probe.selection).active.is_none());
+    assert_eq!(
+        probe.start(unknown, "unbekannt", 80, 24).unwrap_err().code,
+        "probe"
+    );
+    // Chat sign-in stays untouched; only the Claude side is locked.
+    assert_eq!(probe.person().unwrap(), "Anna");
+}
+
+#[test]
+fn quitting_from_the_tray_ends_the_terminal_child_through_the_job_object() {
+    let temp = tempfile::tempdir().unwrap();
+    let base = dunce::canonicalize(temp.path()).unwrap();
+    let connector = base.join("konnektor");
+    fs::create_dir(&connector).unwrap();
+    let app = Arc::new(Controller::new(base.join("data")));
+    lock(&app.selection).access = Access::Human("Anna".into());
+    let id = app
+        .attach(Channel::new(|_| Ok(())), Channel::new(|_| Ok(())))
+        .unwrap();
+    let session = app.session(id).unwrap();
+    let service = crate::hooks::Service::bind().unwrap();
+    let settings = service.settings(&base).unwrap();
+    let record = Record {
+        person: "Anna".into(),
+        project: "projekt-b".into(),
+        folder: base.clone(),
+        session: Uuid::new_v4(),
+        transcript: None,
+    };
+    // A harmless stand-in for claude.exe: an idle command prompt in the session's job object.
+    let shell = PathBuf::from(env::var_os("ComSpec").unwrap());
+    let term = pty::spawn(&shell, &["/d".into(), "/q".into()], &base, &[], 80, 24).unwrap();
+    let pid = term.pid;
+    assert!(pty::job_contains(&term.job, pid));
+    session.connect_terminal(
+        term,
+        record,
+        connector,
+        base.join("seat.json"),
+        settings,
+        service,
+    );
+    assert!(!pty::process_gone(pid));
+
+    // A call rings while the app is quit: the ring stops before Claude's shutdown has finished.
+    let (_, ton, klingel) = crate::anruf::testhilfen::testklingel();
+    klingel.starten(12, None).unwrap();
+    let gate = lock(&app.gate);
+    let (done, received) = std::sync::mpsc::channel();
+    crate::infobereich::herunterfahren(&app, &klingel, move || done.send(()).unwrap());
+    assert_eq!(ton.gezaehlt(), (1, 1), "silent before the shutdown runs");
+    assert!(received.try_recv().is_err(), "the shutdown waits for the device gate");
+    drop(gate);
+    received.recv_timeout(Duration::from_secs(15)).unwrap();
+    wait_for(|| pty::process_gone(pid));
+    assert_eq!(app.person().unwrap_err().code, "not_authorized");
+}

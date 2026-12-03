@@ -21,9 +21,10 @@ export function button(label, onClick, className) {
   return node
 }
 
-export async function rpc(name, channel, args) {
+export async function rpc(name, channel, args, signal) {
   if (!identity.key) throw new Error('Für diese Aktion ist ein persönlicher Schlüssel erforderlich.')
-  const { data, error } = await db.rpc(name, { p_schluessel: identity.key, p_kanal: channel, ...args })
+  const query = db.rpc(name, { p_schluessel: identity.key, p_kanal: channel, ...args })
+  const { data, error } = await (signal ? query.abortSignal(signal) : query)
   if (error) throw error
   return data
 }

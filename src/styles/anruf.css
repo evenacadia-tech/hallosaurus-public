@@ -1,0 +1,130 @@
+.anruf-knopf {
+  width: 44px; height: 44px; display: inline-grid; place-items: center;
+  border: 1px solid var(--farbe-linie); border-radius: var(--rundung-klein);
+  padding: 0; background: transparent; color: var(--farbe-text-leise); cursor: pointer;
+}
+.anruf-knopf svg { width: 20px; height: 20px; }
+.anruf-knopf[data-anruf-zustand="online"] { background: var(--farbe-kachel); color: var(--farbe-akzent-text); }
+.anruf-knopf[data-anruf-zustand="aktiv"], .anruf-knopf:hover {
+  background: var(--farbe-akzent); color: var(--farbe-auf-akzent); border-color: transparent;
+}
+.anruf-knopf[data-anruf-zustand="nur_wir"] {
+  background: var(--farbe-hinweis); color: var(--farbe-auf-hinweis); border-color: transparent;
+}
+
+body.neu-theme > .anruf-leiste {
+  grid-area: anruf; height: 36px; padding: 0 16px;
+  background: var(--farbe-flaeche); color: var(--farbe-text); border-bottom: 1px solid var(--farbe-linie);
+  align-items: center; gap: var(--abstand-2); font-size: 12px; font-weight: 600;
+}
+.anruf-leiste:not([hidden]) { display: flex; }
+.anruf-leiste[data-anruf-zustand="codex"] { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
+.anruf-leiste[data-anruf-zustand="nur_wir"] { background: var(--farbe-hinweis); color: var(--farbe-auf-hinweis); }
+.anruf-leiste button {
+  min-height: 26px; padding: 0 8px; border: 0; border-radius: 6px;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.anruf-leiste .anruf-leiste-oeffnen {
+  flex: 1; min-width: 0; padding: 0; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.anruf-leiste-oeffnen::before, .anruf-kanal::before, #anruf-kanaele button::before {
+  content: ''; display: inline-block; vertical-align: 1px;
+  width: 6px; height: 6px; margin-right: 7px; border-radius: 50%;
+  background: var(--anruf-kanal, var(--kanal));
+}
+.anruf-leiste button:hover { text-decoration: underline; }
+#anruf-leiste:is([data-anruf-zustand="codex"], [data-anruf-zustand="nur_wir"]) button:focus-visible {
+  outline-color: currentColor;
+}
+
+.anruf-banner {
+  position: fixed; inset: 0 0 auto; z-index: 160;
+  min-height: 128px; padding: 14px 16px; border-bottom: 1px solid var(--farbe-akzent);
+  background: var(--farbe-flaeche); color: var(--farbe-text); box-shadow: var(--tiefe-karte);
+}
+/* Inside a modal dialog the banner sits in the top layer, where the display's containment no longer holds it:
+   it keeps to the display's box instead of covering the casing and its window keys. */
+.desktop-shell dialog:modal .anruf-banner {
+  inset: var(--display-oben, 0px) var(--display-seite, 0px) auto var(--display-seite, 0px);
+  border-radius: var(--display-radius, 0px) var(--display-radius, 0px) 0 0;
+}
+.anruf-banner:not([hidden]) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center; align-items: center; gap: 8px 10px;
+}
+.anruf-banner p { margin: 0; }
+#anruf-banner-text { font-size: 17px; font-weight: 650; }
+.anruf-kanal {
+  padding: 4px 8px; border: 1px solid var(--farbe-linie); border-radius: 999px;
+  font-size: 12px; font-weight: 600;
+}
+.anruf-banner .anruf-antwort { grid-column: 1 / -1; }
+#anruf-banner-fehler { grid-column: 1 / -1; font-size: 12px; }
+
+#anruf-view { background: var(--farbe-display); color: var(--farbe-text); }
+#anruf-dauer { margin-left: auto; font-size: 14px; font-variant-numeric: tabular-nums; }
+.anruf-personen {
+  margin: 0; padding: 5px 16px; gap: 6px; list-style: none;
+  border-bottom: 1px solid var(--farbe-linie);
+}
+.anruf-personen:not([hidden]) { display: flex; }
+.anruf-personen li {
+  padding: 3px 8px; border: 1px solid var(--farbe-linie); border-radius: 999px;
+  background: var(--farbe-flaeche); color: var(--farbe-text); font-size: 12px;
+}
+.anruf-mitte { display: flex; flex: 1; min-height: 0; flex-direction: column; overflow-y: auto; }
+#anruf-view[data-anruf-status="klingelt"] .anruf-mitte { justify-content: center; }
+.anruf-statusblock {
+  display: grid; justify-items: center; gap: 14px; padding: 20px 16px; text-align: center;
+}
+.anruf-initialen {
+  width: 72px; height: 72px; border: 1px solid var(--farbe-akzent); border-radius: 50%;
+  color: var(--farbe-text); background: var(--farbe-flaeche);
+  font-size: 30px; font-weight: 600;
+}
+.anruf-initialen:not([hidden]) { display: grid; place-items: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .anruf-initialen:not([hidden]) { animation: anruf-klingel 2s ease-out infinite; }
+}
+@keyframes anruf-klingel {
+  from { box-shadow: 0 0 0 0 var(--farbe-akzent); }
+  to { box-shadow: 0 0 0 12px transparent; }
+}
+#anruf-status { margin: 0; font-size: 16px; font-weight: 650; }
+#anruf-view[data-anruf-status="klingelt"] #anruf-status { font-size: 24px; }
+#anruf-fehler { margin: 0; font-size: 13px; color: var(--farbe-text-leise); }
+#anruf-faden:empty { display: none; }
+
+.anruf-bedienung { padding: 12px 16px 14px; border-top: 1px solid var(--farbe-linie); }
+.anruf-bedienung:not([hidden]), .anruf-antwort:not([hidden]) { display: flex; gap: 8px; }
+.anruf-antwort:not([hidden]) { gap: 16px; }
+.anruf-bedienung button, .anruf-antwort button, #anruf-ton-starten, .anruf-dialog :is(button, select) {
+  min-height: 44px; padding: 0 12px; border: 1px solid var(--farbe-linie);
+  border-radius: var(--rundung-klein); background: var(--farbe-kachel); color: var(--farbe-text);
+  font: inherit; font-weight: 600;
+}
+.anruf-bedienung button, .anruf-antwort button, #anruf-ton-starten, .anruf-dialog button { cursor: pointer; }
+.anruf-bedienung button { min-width: 48px; min-height: 48px; }
+.anruf-antwort button { flex: 1; }
+#anruf-antwort button { min-height: 52px; }
+#anruf-auflegen { flex: 1; }
+.anruf-bedienung button[aria-pressed="true"] { background: var(--farbe-akzent); color: var(--farbe-auf-akzent); }
+:is(.anruf-bedienung, .anruf-antwort) button.anruf-rot { background: #a23639; border-color: #a23639; color: #fff; }
+.anruf-antwort button.anruf-gruen { background: #267642; border-color: #267642; color: #fff; }
+:is(.anruf-bedienung, .anruf-antwort) button:disabled { opacity: .65; cursor: default; }
+:is(.anruf-knopf, .anruf-leiste button, #anruf-view button, .anruf-banner button, .anruf-dialog :is(button, select)):focus-visible {
+  outline: 2px solid var(--farbe-fokus); outline-offset: 2px;
+}
+
+.anruf-dialog {
+  width: min(320px, calc(100% - 32px)); max-width: 100%; padding: 18px;
+  border: 1px solid var(--farbe-linie); border-radius: var(--rundung);
+  color: var(--farbe-text); background: var(--farbe-flaeche); box-shadow: var(--tiefe-karte);
+}
+.anruf-dialog[open] { display: grid; gap: 10px; }
+.anruf-dialog::backdrop { background: var(--farbe-schleier); }
+.anruf-dialog h2, .anruf-dialog p { margin: 0; }
+.anruf-dialog h2 { font-size: 17px; }
+.anruf-dialog select { width: 100%; }
+#anruf-kanaele { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }

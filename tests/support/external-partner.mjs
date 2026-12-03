@@ -77,7 +77,10 @@ export async function externalPartners(t,versions={}) {
     await mkdir(dest,{recursive:true})
     if(versions[who]){
       // Historical compatibility is an explicit test against the actual Git objects.
-      for(const file of ['dev-talk.mjs','partner.mjs','push-guard.mjs','reading-probe.mjs'])
+      // All session files of that version, so imports such as partner-owner.mjs resolve as they did then.
+      const files=execFileSync('git',['ls-tree',versions[who]+':session/'],{cwd:repo,windowsHide:true,encoding:'utf8'})
+        .split('\n').filter(line=>line.split(' ')[1]==='blob').map(line=>line.split('\t')[1])
+      for(const file of files)
         await writeFile(join(dest,file),execFileSync('git',['show',versions[who]+':session/'+file],{cwd:repo,windowsHide:true}))
     }else for(const file of sessionFiles) await copyFile(join(repo,'session',file),join(dest,file))
     await writeFile(join(directory,'chat.mjs'),[
@@ -93,7 +96,20 @@ export async function externalPartners(t,versions={}) {
   async function start(who) {
     const env=Object.fromEntries(Object.entries(process.env).filter(([k])=>!k.toUpperCase().startsWith('HALLO')))
     const child=fork(script,['terminal',installed(who)],{env,cwd:work(who),execArgv:[],windowsHide:true,stdio:['ignore','ignore','inherit','ipc']})
-    const [message]=await once(child,'message')
+    const [message]=await Promise.race([
+      once(child,'message'),
+      once(child,'exit').then(([code])=>{throw new Error(`Partner-Prozess für ${who} endete vor der Bereitmeldung (Code ${code}).`)}),
+    ])
+    if(message.abbruch){
+      // The terminal ends itself after reporting; wait for that, and end it if it does not.
+      if(child.exitCode===null&&child.signalCode===null){
+        const beendet=once(child,'exit')
+        const frist=setTimeout(()=>child.kill(),5000)
+        await beendet
+        clearTimeout(frist)
+      }
+      throw new Error(`Partner für ${who}: ${message.abbruch}`)
+    }
     assert.ok(message.ready>0)
     const helper=message.ready
     const pending=new Map()

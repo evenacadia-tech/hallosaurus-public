@@ -15,3 +15,16 @@ test('every UPDATE and DELETE in the server schema names its rows', () => {
   }
   assert.deepEqual(missing, [])
 })
+
+// PGlite has no second connection, so the order inside the call rollback is checked here:
+// the write lock comes before the highest number is read, else a call confirmed meanwhile could return.
+test('the call rollback locks the calls before it reads their highest number', () => {
+  const source = readFileSync(new URL('../sql/rueckbau/gespraeche-rueckbau.sql', import.meta.url), 'utf8')
+    .replace(/--[^\n]*/g, '')
+  const sperre = source.indexOf('lock table public.gespraeche in exclusive mode')
+  assert.ok(sperre > 0, 'Sperre fehlt')
+  for (const lesen of ['max(id)', 'pg_sequence_last_value']) {
+    const stelle = source.indexOf(lesen)
+    assert.ok(stelle > sperre, lesen + ' steht vor der Sperre oder fehlt')
+  }
+})

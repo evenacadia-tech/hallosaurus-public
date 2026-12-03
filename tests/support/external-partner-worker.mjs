@@ -7,9 +7,17 @@ const [, , mode, directory] = process.argv
 assert.equal(Object.keys(process.env).some(k=>k.toUpperCase().startsWith('HALLO')), false)
 if (mode==='terminal') {
   const helper=fork(fileURLToPath(import.meta.url),['connector',directory],{stdio:['ignore','ignore','inherit','ipc']})
-  helper.on('message',message=>process.send?.(message))
+  let bereit=false
+  helper.on('message',message=>{if(message?.ready)bereit=true;process.send?.(message)})
   process.on('message',message=>helper.send(message))
-  helper.on('exit',()=>{}) // The terminal deliberately survives the helper in crash tests.
+  // After the ready message the terminal deliberately survives the helper in crash tests.
+  // Before it, the terminal reports why and ends itself, so the test cannot hang on it.
+  helper.on('exit',code=>{
+    if(bereit)return
+    const nachricht={abbruch:`Konnektor endete vor der Bereitmeldung (Code ${code}).`}
+    if(process.send)process.send(nachricht,()=>process.exit(1))
+    else process.exit(1)
+  })
 } else {
   const chat=await import(pathToFileURL(join(directory,'chat.mjs')))
   const {createDevTalk}=await import(pathToFileURL(join(directory,'dev-talk','dev-talk.mjs')))

@@ -2,9 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { externalPartners } from '../tests/support/external-partner.mjs'
 
+// Checks that a partner on an older commit of this repo still works with the current session/ files.
+// Name that commit in ALTER_STAND, e.g. ALTER_STAND=<commit> node --test scripts/desktop-partner-compat.test.mjs
+const oldCommit=process.env.ALTER_STAND
+const skip=oldCommit?false:'ALTER_STAND is not set: name an older commit of this repo to compare with'
+
 for (const [oldSide,first] of [['Anna','Anna'],['Ben','Anna']]) {
-  test('external partners complete their Git work and stop together with '+oldSide+' on 70c07db', async t=>{
-    const fixture=await externalPartners(t,{[oldSide]:'70c07db'})
+  test('external partners complete their Git work and stop together with '+oldSide+' on '+(oldCommit||'an older commit'), {skip}, async t=>{
+    const fixture=await externalPartners(t,{[oldSide]:oldCommit})
     const partners={}
     for(const who of ['Anna','Ben']){
       const terminal=partners[who]=await fixture.start(who)

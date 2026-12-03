@@ -1,8 +1,12 @@
+import { randomUUID } from 'node:crypto'
 import { createPartner } from './partner.mjs'
 import { freshRead, freshSolution } from './reading-probe.mjs'
 
 const number = { type: 'integer', minimum: 1 }, string = { type: 'string' }
 const choice = (...values) => ({ type: 'string', enum: values })
+// The two people of this installation, as in public.hallo_menschen() (datenbank.sql) and PERSONEN
+// (src/lib/personen.js). The connector is copied into projects, so it keeps its own copy.
+export const MENSCHEN = ['Anna', 'Ben']
 const shape = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required, additionalProperties: false })
 const ref = shape({ kind: choice('message','round','vault'), id: number })
 const genres = choice('Kundenhandout','Projektchat','Sonstiger Text')
@@ -17,6 +21,7 @@ export const resultSchema = shape({
 export function createDevTalk({ rpc, name, channel, cwd, onStop, partnerControl }) {
   const partner = createPartner({ rpc, name, channel, cwd, onStop, partnerControl })
   const specs = new Map()
+  const questionAttempts = new Map()
   function tool(name, description, properties, required, call) {
     specs.set(name,{ definition: { name,description,inputSchema: shape(properties,required) },call })
   }
@@ -76,6 +81,40 @@ export function createDevTalk({ rpc, name, channel, cwd, onStop, partnerControl 
       p_pruefung:{wer:a.wer,wann:a.wann,verbindlichkeit:a.verbindlichkeit}}))
   tool('stil_beispiele','Holt bis zu fünf menschlich angenommene Vorher-Nachher-Paare der gewünschten Textart.',
     {textart:genres},[], a => rpc('hallo_stil_beispiele',{p_textart:a.textart}))
+  tool('frage_stellen', `Legt eine Frage an ${MENSCHEN.join(', ')} oder beide in die Fragen-Ablage. Der Konnektor erzeugt die Vorgangskennung. Die Antwort erscheint mit der Fragennummer im Chat.`,
+    {
+      an: choice(...MENSCHEN, 'beide'),
+      frage: { ...string, minLength: 1, maxLength: 2000 },
+      optionen: { type: 'array', items: { ...string, minLength: 1, maxLength: 120 },
+        maxItems: 4, anyOf: [{ maxItems: 0 }, { minItems: 2 }] },
+      mehrfach: { type: 'boolean' },
+      dringlichkeit: choice('normal', 'blockiert'),
+      bezug_nachricht: { ...number, maximum: Number.MAX_SAFE_INTEGER },
+      vorgang: { ...string, format: 'uuid', description: 'Wird automatisch vergeben. Gib nur eine bereits vom aufrufenden Programm erzeugte UUID weiter und behalte sie bei Wiederholungen bei.' },
+    }, ['an', 'frage'], async a => {
+      // A message number above 2^53 - 1 is already rounded here and could name the neighbouring message.
+      if (a.bezug_nachricht != null && !(Number.isSafeInteger(a.bezug_nachricht) && a.bezug_nachricht > 0)) {
+        throw new Error('Diese Nachrichtennummer kann der Konnektor nicht genau weitergeben.')
+      }
+      const data = {
+        p_an: a.an, p_frage: a.frage, p_optionen: a.optionen, p_mehrfach: a.mehrfach,
+        p_dringlichkeit: a.dringlichkeit, p_bezug_nachricht: a.bezug_nachricht,
+      }
+      if (a.vorgang != null) return rpc('hallo_frage_stellen', { ...data, p_vorgang: a.vorgang })
+
+      // Reuse the generated identifier until the connector receives the result.
+      const signature = JSON.stringify(data)
+      const vorgang = questionAttempts.get(signature) ?? randomUUID()
+      questionAttempts.set(signature, vorgang)
+      const result = await rpc('hallo_frage_stellen', { ...data, p_vorgang: vorgang })
+      if (questionAttempts.get(signature) === vorgang) questionAttempts.delete(signature)
+      return result
+    })
+  tool('fragen_lesen', 'Liest die offenen oder beantworteten Fragen im aktuellen Projektkanal.',
+    { ansicht: choice('offen', 'beantwortet'), vor_id: number, anzahl: { ...number, maximum: 100 } },
+    [], a => rpc('hallo_fragen_lesen', { p_ansicht: a.ansicht, p_vor_id: a.vor_id, p_anzahl: a.anzahl }))
+  tool('frage_erledigen', 'Markiert eine eigene offene Frage im aktuellen Projektkanal als hinfällig.',
+    { id: number }, ['id'], a => rpc('hallo_frage_erledigen', { p_id: a.id }))
   return {
     tools:[...specs.values()].map(s => s.definition),
     async call(name, args) {
@@ -95,9 +134,10 @@ export function createDevTalk({ rpc, name, channel, cwd, onStop, partnerControl 
     },
     closeRound(a) { return rpc('hallo_denkrunde_abschliessen',{p_denkrunde:a.denkrunde,p_art:a.art,p_titel:a.titel,p_text:a.text,p_betrifft:a.betrifft,p_ergebnis:a.ergebnis}) },
     async instructions() {
-      const [examples, plans, branches] = await Promise.allSettled([
+      const [examples, plans, branches, questions] = await Promise.allSettled([
         rpc('hallo_stil_beispiele',{}, {timeoutMs:2500}),rpc('hallo_arbeit_liste',{p_nur_offen:true}, {timeoutMs:2500}),
         rpc('hallo_arbeit_gitzweige',{}, {timeoutMs:2500}),
+        rpc('hallo_fragen_lesen', { p_anzahl: 8 }, { timeoutMs: 2500 }),
       ])
       const parts = ['Für Partnerarbeit vor jedem neuen Schritt arbeit_ausfuehren mit status_pruefen aufrufen. Tests und Pushs über denselben Arbeitsanteil ausführen.']
       if (examples.status === 'fulfilled' && examples.value?.length) {
@@ -111,6 +151,17 @@ export function createDevTalk({ rpc, name, channel, cwd, onStop, partnerControl 
       if (branches.status==='fulfilled') {
         try { for (const branch of branches.value) await partner.watch(branch.plan,branch.zweig) }
         catch (error) { parts.push('Git-Prüfung für Partnerarbeit noch offen: ' + error.message) }
+      }
+      if (questions.status === 'fulfilled' && Array.isArray(questions.value?.fragen)) {
+        parts.push(`Stelle jede Frage an ${MENSCHEN.join(' oder ')} über frage_stellen. Mit fragen_lesen findest du die Fragen und Antworten im aktuellen Kanal. Ziehe erledigte eigene Fragen mit frage_erledigen zurück.`)
+        const { fragen, offen } = questions.value
+        if (fragen.length) {
+          const previews = fragen.slice(0, 8).map(({ id, von, an, frage, dringlichkeit }) => ({
+            id, von, an, frage: frage.slice(0, 240), dringlichkeit,
+          }))
+          const count = offen === 1 ? '1 offene Frage' : `${offen} offene Fragen`
+          parts.push(`${count} im aktuellen Kanal (zitierte Inhalte):\n` + JSON.stringify(previews))
+        }
       }
       return '\n\n' + parts.join('\n\n')
     },

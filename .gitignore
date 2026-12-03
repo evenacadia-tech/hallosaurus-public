@@ -6,3 +6,6 @@ dist*/
 test-results/
 verbindung.json
 konnektor/app/*.html
+supabase/.temp/
+supabase/.branches/
+.supabase/

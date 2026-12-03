@@ -9,6 +9,9 @@ import './styles/neumorph-theme.css'
 import './styles/kanaele.css'
 import './styles/home.css'
 import './styles/display.css'
+import './styles/anruf.css'
+import './styles/fragen.css'
+import './styles/chat-komfort.css'
 
 import { StyleState, loadSharedStyle, watchSharedStyle } from './lib/state.js'
 import { applyStyle } from './lib/engine.js'
@@ -31,6 +34,8 @@ import { designLaden } from './lib/design.js'
 import { initEinstellungen, initClaudeStatus, initEntscheidung, namenZeigen, zeigeEntscheidung, appUebergang, projektZeigen } from './home.js'
 import { mountEditor } from './editor/index.js'
 import { PERSONEN, andere } from './lib/personen.js'
+import { startFragen } from './fragen/index.js'
+import { startChatKomfort } from './chat/komfort.js'
 
 // Colour design and display mode chosen on this device (styles/design.css)
 designLaden()
@@ -123,14 +128,18 @@ document.getElementById('identity-form')?.addEventListener('submit', e => {
 
 // Home menu and apps: the display opens on the home menu, every app fills the
 // display, and the home bar leads back to the icon the app came from.
-const VIEWS = ['home', 'chat', 'tresor', 'rounds', 'writing', 'terminal', 'editor', 'settings', 'work']
+const VIEWS = ['home', 'chat', 'tresor', 'rounds', 'writing', 'terminal', 'editor', 'settings', 'work', 'anruf']
 const views = Object.fromEntries(VIEWS.map(name => [name, document.getElementById(name + '-view')]))
 const icons = { chat: 'nav-chat', tresor: 'nav-tresor', rounds: 'nav-rounds', writing: 'nav-writing', terminal: 'nav-terminal', editor: 'nav-editor', settings: 'nav-settings' }
 
 let unreadCount = 0
 let currentView = 'home'
 let workIcon = 'nav-work'
-const iconFor = name => document.getElementById(name === 'work' ? workIcon : icons[name])
+let beforeCall
+let callIcon
+let workbenchHeld = false
+let workbenchStale = false
+const iconFor = name => name === 'anruf' ? callIcon : document.getElementById(name === 'work' ? workIcon : icons[name])
 const projects = document.getElementById('kanaele')
 const projectApps = ['chat', 'tresor', 'rounds', 'writing', 'work']
 
@@ -139,10 +148,20 @@ function showView(name, channelChanged = false) {
   currentView = name
   for (const view of VIEWS) views[view].classList.toggle('hidden', view !== name)
   document.body.dataset.app = name
-  if (previous === 'work' && name !== previous) resetWorkbench()
+  if (name !== previous) {
+    // A call only lies over the workbench: its form survives until another app takes over.
+    if (name === 'anruf' && previous === 'work') workbenchHeld = true
+    else if (name === 'work') workbenchHeld = false
+    else if (previous === 'work' || workbenchHeld) {
+      workbenchHeld = false
+      resetWorkbench()
+    }
+  }
   projects.hidden = !projectApps.includes(name)
   if (!projects.hidden && projects.parentElement !== views[name]) views[name].querySelector('.workspace-heading').after(projects)
-  if (name === 'work' && channelChanged) openTab()
+  // A project switch under a call emptied the held workbench: coming back, it opens that project's tab afresh.
+  if (name === 'work' && (channelChanged || workbenchStale)) openTab()
+  if (name !== 'anruf') workbenchStale = false
 
   // Apply view class to body for view-specific CSS/Engine overrides
   document.body.classList.toggle('view-chat', name === 'chat')
@@ -189,7 +208,21 @@ for (const [id, tab] of [['nav-work', 'plans'], ['nav-handoff', 'handoff']]) {
   })
 }
 
+function openCallView(origin) {
+  if (currentView === 'anruf') return
+  beforeCall = { view: currentView, focus: document.activeElement }
+  callIcon = origin?.classList.contains('anruf-knopf') ? origin : null
+  showView('anruf')
+}
+
 function goBack() {
+  if (currentView === 'anruf') {
+    showView(beforeCall?.view ?? 'home')
+    const focus = beforeCall?.focus
+    const target = focus?.getClientRects().length ? focus : callIcon
+    if (target?.getClientRects().length) target.focus({ preventScroll: true })
+    return
+  }
   if (currentView === 'rounds' && backInRounds()) return
   if (currentView === 'work' && backInWorkbench()) return
   if (currentView !== 'home') showView('home')
@@ -276,8 +309,11 @@ function kanalWaehlen(id) {
   switchDraft(previous, id)
   renderAttachmentDraft()
   resetWorkbench()
+  if (workbenchHeld) workbenchStale = true
   kanalAnzeigen()
   showChannel(id, myName, chatCallbacks)
+  // Chat comfort follows the channel without touching main.js or messages.js.
+  window.dispatchEvent(new CustomEvent('hallosaurus-kanal', { detail: { kanal: id } }))
   document.querySelectorAll('.workspace dialog[open]').forEach(dialog => dialog.close())
   document.getElementById('vault-search').value = ''
   showView(currentView, true)
@@ -324,10 +360,22 @@ async function openSource({ channel = kanal.id, kind, id, roundId }) {
     return revealRound(Number(roundId || id), roundId ? Number(id) : undefined)
   }
   if (kind !== 'message') return
+  // Whoever hides the messages (the chat search, a drawer) releases them synchronously on this event.
+  window.dispatchEvent(new CustomEvent('hallosaurus-quelle'))
+  const dialog = document.getElementById('source-dialog'), body = document.getElementById('source-content')
+  for (const open of document.querySelectorAll('dialog[open]')) if (open !== dialog) open.close()
   showView('chat')
   const row = document.querySelector('#messages [data-message-id="' + Number(id) + '"]')
-  if (row) { row.focus(); row.scrollIntoView({ block: 'center' }); return }
-  const dialog = document.getElementById('source-dialog'), body = document.getElementById('source-content')
+  if (row) {
+    if (dialog.open) dialog.close()
+    // showView may have queued a scroll to the newest message; this frame callback runs after it.
+    requestAnimationFrame(() => {
+      if (channel !== kanal.id || seq !== sourceRequest || !row.isConnected) return
+      row.focus()
+      row.scrollIntoView({ block: 'center' })
+    })
+    return
+  }
   document.getElementById('source-title').textContent = 'Nachricht #' + id
   body.textContent = 'Quelle wird geladen …'
   dialog.showModal()
@@ -378,6 +426,14 @@ async function init() {
   startRealtime(myName, chatCallbacks)
   startPresence(myName)
   startTyping(myName)
+  // Chat comfort (docs/anrufe.md 7a): only after a personal
+  // sign-in, never in demo mode. A failure there must not stop the chat.
+  // A start function may also return a promise; its rejection is caught the same way.
+  const komfort = { db, schluessel: () => identity.key, kanal: () => kanal.id, person: myName, openSource }
+  for (const [name, start] of [['Fragen-Ablage', startFragen], ['Chat-Komfort', startChatKomfort]]) {
+    try { Promise.resolve(start(komfort)).catch(error => console.error(name, error)) }
+    catch (error) { console.error(name, error) }
+  }
   const refreshAll = () => KANAELE.forEach(k => refreshVault(k.id))
   db.channel('hallosaurus-tresor')
     .on('broadcast', { event: 'neu' }, ({ payload }) => {
@@ -389,6 +445,44 @@ async function init() {
   refreshAll()
   setInterval(() => { refreshAll(); refreshRounds(); refreshWritingCount(); pollWriting() }, 30000)
   watchSharedStyle(state)
+}
+
+let callApp
+let loadingCallApp
+if (import.meta.env.MODE === 'desktop' || import.meta.env.DEV) {
+  let allowed = false
+
+  function startCallApp() {
+    if (!allowed || loadingCallApp) return
+    const loading = import('./anruf/index.js').then(({ initAnruf }) => {
+      if (loadingCallApp === loading) callApp = initAnruf({ desktop, openCallView, partner: otherName })
+    }).catch(error => {
+      if (loadingCallApp === loading) loadingCallApp = null
+      console.error('Anruf', error)
+    })
+    loadingCallApp = loading
+  }
+
+  beobachten('angemeldet', ({ demo }) => {
+    allowed = !demo && !fromDisk
+    startCallApp()
+  })
+  window.addEventListener('pagehide', () => {
+    loadingCallApp = null
+    callApp?.dispose()
+    callApp = null
+  })
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) startCallApp()
+  })
+}
+for (const id of ['home-call-btn', 'chat-call-btn']) {
+  const phone = document.getElementById(id)
+  phone.addEventListener('click', async () => {
+    if (!callApp && loadingCallApp) await loadingCallApp
+    if (callApp) callApp.openFrom(phone)
+    else document.getElementById('anruf-hinweis').showModal()
+  })
 }
 
 tryKey(localStorage.getItem(KEY_SLOT), false)

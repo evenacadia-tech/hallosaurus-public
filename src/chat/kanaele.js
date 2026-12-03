@@ -25,6 +25,22 @@ export const kanal = { id: startKanal() }
 
 export const kanalDaten = id => KANAELE.find(k => k.id === id) || KANAELE[0]
 
+// How far this browser has read each channel: the highest message number seen.
+const GELESEN = id => 'hallosaurus_gelesen_' + id
+
+/** null before the first visit, and for a stored value that is no message number. */
+export function lesestand(id) {
+  try {
+    const wert = localStorage.getItem(GELESEN(id))
+    const nummer = wert === null ? NaN : Number(wert)
+    return Number.isSafeInteger(nummer) && nummer >= 0 ? nummer : null
+  } catch { return null }
+}
+
+export function lesestandMerken(id, nummer) {
+  try { localStorage.setItem(GELESEN(id), String(nummer)) } catch { /* the marker is a convenience */ }
+}
+
 /** Opens channel id for writing and reading and remembers it; false for an unknown id. */
 export function kanalMerken(id) {
   if (!gueltig(id)) return false

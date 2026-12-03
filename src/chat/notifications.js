@@ -1,9 +1,65 @@
 import { kanalDaten } from './kanaele.js'
 
 let audioCtx = null
+let onAudioReady
+let ringUntil = 0
+let ringTimer
+let ringTone
+let resumingRingAudio
+
+function stopTone() {
+  if (!ringTone) return
+  try { ringTone.stop() } catch { /* The oscillator already ended. */ }
+  ringTone = null
+}
+
+function ringPulse() {
+  const remaining = (ringUntil - performance.now()) / 1000
+  if (remaining <= 0) { setCallRinging(0); return }
+  if (!audioCtx || ringTone) return
+  if (audioCtx.state === 'suspended' && !resumingRingAudio) {
+    resumingRingAudio = audioCtx.resume().then(ringPulse, () => {})
+      .finally(() => { resumingRingAudio = null })
+  }
+  if (audioCtx.state !== 'running') return
+  const at = audioCtx.currentTime
+  const tone = audioCtx.createOscillator()
+  const envelope = audioCtx.createGain()
+  tone.frequency.value = 520
+  for (const offset of [0, 0.26]) {
+    envelope.gain.setValueAtTime(0, at + offset)
+    envelope.gain.linearRampToValueAtTime(0.13, at + offset + 0.025)
+    envelope.gain.setValueAtTime(0.13, at + offset + 0.16)
+    envelope.gain.linearRampToValueAtTime(0, at + offset + 0.2)
+  }
+  tone.connect(envelope).connect(audioCtx.destination)
+  tone.onended = () => {
+    tone.disconnect()
+    envelope.disconnect()
+    if (ringTone === tone) ringTone = null
+  }
+  ringTone = tone
+  tone.start(at)
+  tone.stop(at + Math.min(0.46, remaining))
+}
+
+// Rings for `duration` ms from now, at most 45 s, on the monotonic clock: a wrong or jumping PC clock
+// neither silences nor prolongs the ringer. The server still ends the ring by changing the call's status.
+export function setCallRinging(duration) {
+  clearInterval(ringTimer)
+  stopTone()
+  ringUntil = Number.isFinite(duration) && duration > 0 ? performance.now() + Math.min(duration, 45_000) : 0
+  onAudioReady = ringUntil ? ringPulse : undefined
+  if (!onAudioReady) return
+  onAudioReady()
+  ringTimer = setInterval(ringPulse, 2_500)
+}
 
 function initAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)()
+  const Context = window.AudioContext || window.webkitAudioContext
+  if (!audioCtx && Context) audioCtx = new Context()
+  if (audioCtx?.state === 'suspended') audioCtx.resume().then(() => onAudioReady?.()).catch(() => {})
+  else onAudioReady?.()
 }
 
 export function setupAudio() {
