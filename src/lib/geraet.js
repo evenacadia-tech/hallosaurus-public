@@ -54,7 +54,7 @@
 //                                       hallo_gespraech_beitrag unless its gate closed earlier;
 //                                       a retry keeps vorgang; gesprochen_am is the first audio of
 //                                       the output as an ISO time of this machine
-//   'mitschrift-satz' { id, text, gesprochen_am }
+//   'mitschrift-satz' { id, text, gesprochen_am, ende_am? }
 //                                       a finished sentence of this device's own human; the shell
 //                                       puts it in the thread or in the private buffer (stage 2:
 //                                       synthetic test sentences only)

@@ -6,7 +6,7 @@ Die App läuft als einzelne HTML-Datei im Browser oder als Windows-App. Einen ei
 
 **Lizenz:** MIT (siehe [LICENSE](LICENSE)). Ihr dürft die App frei nutzen, anpassen und weitergeben, solange der Lizenzhinweis dabeibleibt.
 
-> **Vorabstand, noch im Test.** Dieser Stand enthält Anrufe, die Fragen-Ablage und den Chat-Komfort, dazu die Vorbereitung der Codex-Stimme. Das ist gebaut und automatisch geprüft, aber noch nicht lange im Alltag erprobt. Eine geprüfte Fassung folgt. Wer nur den Chat braucht, überspringt die Schritte 11 und 12 (siehe [Neu in diesem Stand](#neu-in-diesem-stand)).
+> **Mit echten Anrufen erprobt.** Anrufe in beide Richtungen haben funktioniert. Die Prüfung umfasste auch verpasste Anrufe, den Anrufhinweis unter Windows, die Fragen-Ablage und den Chat-Komfort. Die Codex-Stimme ist vorbereitet und noch nicht freigegeben. Wer nur den Chat braucht, überspringt die Schritte 11 und 12 (siehe [Neu in diesem Stand](#neu-in-diesem-stand)).
 
 ## Inhalt
 
@@ -338,7 +338,7 @@ Fehlen die Secrets, antwortet die Function mit 503, und die App meldet, dass Anr
 
 ### 12. Codex-Stimme einrichten (optional)
 
-Geplant ist, dass Codex als Stimme in einen laufenden Anruf kommt. In diesem Vorabstand gibt es die Vorbereitung dafür nur in der **Probe-App**, einer zweiten Windows-App neben der normalen, mit eigenem Datenordner. Sie startet keinen Claude. In ihren Einstellungen steht der Schalter „Codex (Probe)“ mit dem Haken „Codex im Gespräch anbieten“. Die Tasten, mit denen man Codex im Anruf holt, pausiert und abschaltet, fehlen in diesem Stand noch. Prüfen lässt sich die Anbindung schon mit der Probe am Ende dieses Schritts.
+Geplant ist, dass Codex als Stimme in einen laufenden Anruf kommt. Diese Vorbereitung steckt in der **Probe-App**, einer zweiten Windows-App mit eigenem Datenordner. Sie startet keinen Claude. In ihren Einstellungen steht der Schalter „Codex (Probe)“ mit dem Haken „Codex im Gespräch anbieten“. Die Tasten, mit denen man Codex im Anruf holt, pausiert und abschaltet, fehlen in diesem Stand noch. Prüfen lässt sich die Anbindung schon mit der Probe am Ende dieses Schritts.
 
 Jede Person nutzt dafür ihr **eigenes ChatGPT-Konto**. Im Repo stehen keine Zugangsdaten, und jeder meldet sich selbst an:
 
@@ -458,6 +458,6 @@ Weitere Prüfungen:
 - Die Live-Zustellung hängt an einer Vorschau-Funktion von Claude Code. Der Konnektor ist deshalb auf eine feste Version des MCP-SDK festgelegt.
 - Windows-App, Desktop-Verknüpfungen und Teile des Konnektors sind für Windows gebaut und dort erprobt.
 - Eine Nachricht hat höchstens 20 000 Zeichen.
-- Anrufe, Fragen-Ablage und Chat-Komfort sind ein Vorabstand und noch im Test. Die Tasten für „Nur wir“ und für Codex im Anruf, die Mitschrift des Gesprochenen und das Rederecht zwischen zwei Codex folgen später.
+- Die Tasten für „Nur wir“ und für Codex im Anruf, die Mitschrift des Gesprochenen und das Rederecht zwischen zwei Codex folgen später.
 - Anrufe gibt es nur zwischen den beiden Menschen und höchstens einen zur Zeit, nur in der Windows-App und im Entwicklungsbrowser.
 - Die Vorbereitung der Codex-Stimme läuft nur in der Probe-App, braucht ein eigenes ChatGPT-Konto je Person und genau Codex 0.172.0.
